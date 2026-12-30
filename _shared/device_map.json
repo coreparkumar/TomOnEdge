@@ -1,0 +1,7 @@
+{
+  "device_profile": "consumer_edge_proxy_rtx4050",
+  "vram_limit_gb": 3.0,
+  "ram_limit_gb": 4.0,
+  "ttft_target_ms": 200,
+  "note": "ISOLATED FILE - NEVER LOAD INTO SLM PROMPTS"
+}

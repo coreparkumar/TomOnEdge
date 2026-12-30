@@ -7,12 +7,15 @@ echo   Folder-Agent ICM Dual-Loop Architecture + Dual Corridors (Pune ^& Madrid)
 echo ============================================================================
 echo.
 
-set "ROOT=orbis-edge-workspace"
-if exist "%ROOT%" (
-    echo [INFO] "%ROOT%" already exists. Missing folders/files will be created without overwriting existing content.
-) else (
-    mkdir "%ROOT%"
+set "ROOT=D:\GitHub\TomOnEdge"
+if not exist "%ROOT%" (
+    echo [ERROR] "%ROOT%" does not exist. Please check the path.
+    pause
+    exit /b 1
 )
+
+echo [INFO] Scaffolding directly inside "%ROOT%" ^(preserving .git and README.md^)...
+echo.
 
 :: 1. Core directories
 echo [1/4] Creating root and shared directories...
@@ -226,6 +229,6 @@ for %%C in (pune-hinjewadi-to-kothrud madrid-centro-to-valencia) do (
 
 echo.
 echo ============================================================================
-echo   Done! Created %ROOT%\ structure with Pune and Madrid corridors.
+echo   Done! Scaffolded directly inside %ROOT%
 echo ============================================================================
 pause
