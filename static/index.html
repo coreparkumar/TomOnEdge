@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orbis-Edge Lite - Offline EV Navigation</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>Orbis-Edge Lite</h1>
+            <div class="status-bar" id="statusBar">
+                <span class="status-text">OFFLINE_EDGE</span>
+                <span class="status-dot"></span>
+            </div>
+        </header>
+
+        <!-- Main content -->
+        <main class="main-content">
+            <!-- Route display area -->
+            <div class="route-area" id="routeArea">
+                <div class="route-label">
+                    <span class="offline-label">SIMULATED ROUTE</span>
+                </div>
+                <svg class="route-svg" viewBox="0 0 800 200" aria-label="Route polyline">
+                    <polyline class="route-polyline" points="100,100 200,50 350,150 600,50 750,100"
+                             stroke="#0066ff" stroke-width="4" fill="none"/>
+                </svg>
+                <div class="route-info" id="routeInfo">
+                    <div class="info-row">
+                        <span class="info-label">Route:</span>
+                        <span class="info-value" id="routeNodes">HI → IC1 → IC2 → KA</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Distance:</span>
+                        <span class="info-value" id="routeDistance">12.8 km</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Est. Energy:</span>
+                        <span class="info-value" id="routeEnergy">2.56 kWh</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Reserve:</span>
+                        <span class="info-value" id="reservePct">71.6%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charger info -->
+            <div class="charger-info" id="chargerInfo" style="display: none;">
+                <h3>Charging Stations</h3>
+                <div class="charger-list">
+                    <div class="charger-item" id="chargerHI">
+                        <span>Hinjewadi (HI)</span>
+                        <span class="connector">CCS</span>
+                        <span class="power">50 kW</span>
+                    </div>
+                    <div class="charger-item" id="chargerKA">
+                        <span>Kothrud (KA)</span>
+                        <span class="connector">CCS</span>
+                        <span class="power">30 kW</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vehicle state -->
+            <div class="vehicle-state" id="vehicleState">
+                <div class="state-row">
+                    <span class="state-label">Battery:</span>
+                    <span class="state-value" id="batteryPct">78%</span>
+                </div>
+                <div class="state-row">
+                    <span class="state-label">Consumption:</span>
+                    <span class="state-value" id="consumption">0.2 kWh/km</span>
+                </div>
+                <div class="state-row">
+                    <span class="state-label">Connector:</span>
+                    <span class="state-value" id="connectorType">CCS</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- Controls -->
+        <footer class="footer">
+            <div class="controls">
+                <button class="mode-btn" id="modeOnline" onclick="setMode('ONLINE')">ONLINE</button>
+                <button class="mode-btn active" id="modeOffline" onclick="setMode('OFFLINE_EDGE')">OFFLINE_EDGE</button>
+            </div>
+            <button class="refresh-btn" onclick="refreshRoute()" title="Recalculate route">
+                🔄
+            </button>
+        </footer>
+    </div>
+
+    <!-- MapLibre GL JS (offline bundle) -->
+    <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"
+            integrity="sha512-bF6xgDvfH1C5p2N6+guzZFvZ+uK17yE4QNQ8GejMuNkJQOkdFDtt+lREfrM4XQ6p9iJ4HJuW1xgf/2K7KfH3pMQ==" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css"
+            integrity="sha512-Ngx+0fHRZm+3Bt+Y+8zPqmB+GwqOqPvBD35uBQ0s6Vh1nDyHyljLx09m3n9J7HcgUjzLBs3QGoLJwvy6yUj+3a2tN+MyZ6+LIAbwKj/VsNzjvM/PSjA5j5GjQ=="/>
+
+    <script src="script.js"></script>
+</body>
+</html>

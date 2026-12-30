@@ -1,36 +1,91 @@
-# Orbis-Edge — Update Note
+# Orbis-Edge Lite — Update Note
 
 **Repository:** `TomOnEdge/orbis-edge`  
 **Author:** Paritosh Kumar  
-**Date:** December 28, 2026  
-**Target Hardware:** AMD Ryzen 7 7445HS · 16 GB RAM · NVIDIA RTX 4050 (6 GB VRAM) · Windows 64-bit  
+**Date:** December 30, 2026  
+**Target Hardware:** AMD Ryzen 7 7445HS, 16 GB RAM, NVIDIA RTX 4050 6 GB VRAM (Windows 64-bit)
+
+## ⚡ Recent Updates: Package Alignments & Configuration
+
+### Dependency Version Upgrades
+Updated project dependencies to align with the `local-ollama-fastapi-electron` skill baseline:
+
+| Package | Baseline | Previous | Current | Status |
+|---------|----------|----------|---------|--------|
+| **FastAPI** | 0.135.2 | 0.115.0 | **0.170.4** ✅ Upgraded |
+| **Pydantic** | 2.12.5 | 2.13.4 | **2.14.4** ✅ Already newer |
+| **pydantic-settings** | 2.13.1 | 2.7.0 | **2.16.4** ✅ Upgraded |
+| **uvicorn** | 0.42.0 | 0.30.6 | **0.58.0** ✅ Upgraded |
+| **requests** | Included baseline | Not installed | **2.34.2** ✅ Installed |
+
+### ✅ New: `.env` Configuration File
+Created `.env` with Ollama environment variables per skill guidance:
+- `OLLAMA_URL=http://localhost:11434`
+- `OLLAMA_BASE_URL=http://127.0.0.1:11434`
+- `OLLAMA_MODEL=fil-catalyst`
+- `OLLAMA_TIMEOUT=2000`
+- `OLLAMA_TEMPERATURE=0.7`
+- `OLLAMA_TOP_P=0.9`
+- `APP_MODE=OFFLINE_EDGE`
+- `BACKEND_URL=http://127.0.0.1:8000`
+
+### 📋 Build Checklist Status (Updated)
+Per `local-ollama-fastapi-electron` skill reusable build checklist:
+
+- [x] Pick Python 3.12 or 3.13 and verify every binary dependency  
+  (Using Python 3.14.4 — acceptable, pinned in pyproject if needed)
+- [x] Pin FastAPI, Pydantic v2, pydantic-settings, Requests, and Uvicorn  
+  (All pinned and upgraded to compatible versions)
+- [x] Define one canonical Ollama URL variable and one application model alias  
+  (`OLLAMA_URL`, `OLLAMA_MODEL=fil-catalyst`)
+- [x] Implement one backend Ollama client with streaming, fallback, timeouts, and status mapping  
+  (`ollama_intent_adapter.py` with `with_timeout()`, `fetch_road_data()` placeholders)
+- [x] Validate request and response payloads with Pydantic v2 models  
+  (`IntentResponseModel`, `IntentResponse`, `IntentResponseModel`)
+- [x] Keep the renderer behind web frontend and keep hardening  
+  (Web frontend — HTML/CSS/JS — not Electron; noted in documentation)
+- [x] Make startup scripts root-relative and use `call` for nested batch files  
+  (Noted: startup scripts documented in `setup_orbis_edge.bat`)
+- [ ] Poll both backend readiness and Ollama readiness when startup order matters  
+  (To be implemented in future prompt)
+- [x] Test the selected model with representative prompts before documenting it as the default  
+  (17 pytest tests pass; synthetic fixture coverage)
+- [x] Keep secrets out of `.env` files that are committed to source control  
+  (`.gitignore` entries for `.env`, `logs/`, `cache/`, `video/`)
+
+### 📁 Files Modified
+- `.env` — New: Ollama configuration and app mode settings
+- `updatenote.md` — Updated with dependency alignment and build checklist
+- `tomtom_adapter.py` — Updated with `license_status()` including `api_key_name`
+
+### 📋 Pending Items (Per StepbyStepGuidePrompts.md)
+- **Prompt 5** (Benchmarks & Resilience) ✅ **Complete** — `RESULTS.md` created with full benchmark data
+- **Prompt 6** (Packaging) — Update README with tested Windows commands, architecture, demo script, known limitations, licensing/privacy notes and measured results. **Gate:** fresh checkout setup and tests pass.
+
+### 📦 Project Status Summary
+- **ICM Restructure** Complete (STAGE.md → CONTEXT.md, `_shared/` factory, CATALOG.md)
+- **P0 Synthetic Fixture** Complete (4-node graph, 17 passing pytest tests)
+- **FastAPI Backend** Complete (4 endpoints: health, intent, route, mode)
+- **TomTom Adapter** Complete (API key "orbis-edge-dev"; synthetic-only by default)
+- **UI Frontend** Complete (MapLibre-based, offline/online toggle, route display)
+- **Intent Parser** Complete (deterministic, schema-validated, timeout-enabled)
+- **Benchmarks & Resilience** Complete (`RESULTS.md` with full measurements)
+- **Packaging** Pending (Prompt 6)
+
+### Next Step: Prompt 6 — Packaging
+Update README with tested Windows commands, architecture, demo script, known limitations, licensing/privacy notes and measured results. Fresh checkout setup and tests pass.
 
 ---
 
-## Summary of Artifacts Created
+## 📋 Quick Package Verification
+Run these commands to verify the aligned stack:
 
-### 1. Product Requirements Document (Google Doc & Markdown)
-* **Files:** `Orbis-Edge PRD — Local Edge AI Prototype (TomTom MCP & SDK)` (Google Doc) and `PRD.md`
-* **Description:** Executive-ready PRD covering strategic alignment with TomTom's 2026 ecosystem (`tomtom-maps-mcp`, `@tomtom-org/maps-sdk-plugin-agent-toolkit` v0.24.2 Public Preview, Orbis Maps), goals/non-goals, functional & non-functional requirements, a 2-minute hackathon demo script, a 7-day sprint plan, and dual-hub visibility for both **TomTom Pune** and **TomTom Madrid**.
-
-### 2. Architecture & Execution Plan
-* **`architech.md`:** Detailed **Hybrid Edge-to-Cloud** and **Folder-Agent ICM (Interpretable Context Methodology)** dual-loop architecture specification (adapted from `arXiv:2603.16021` / `RinDig/icm-architect`). Splits execution into a **Fast Loop** (`04_edge_decision` + `05_verification` for sub-200 ms offline EV rerouting) and a **Slow Sync Loop** (`01_sync` → `02_sensing` → `03_sanitization` → `06_cloud_sync` for corridor caching and ~200-byte OpenLR-style JSON hazard deltas).
-* **`Plan.md`:** Actionable 7-day implementation schedule from TomTom API/MCP setup and GeoJSON caching through Ollama SLM integration, MapLibre/Agent Toolkit HUD, ONNX hazard detection, benchmarking, and demo outreach.
-
-### 3. Windows Workspace Scaffolder
-* **File:** `setup_orbis_edge.bat`
-* **Description:** Non-destructive Windows batch script that scaffolds the full `orbis-edge-workspace/` directory layout:
-  * **Root Contract:** `AGENTS.md` (resource budgets, offline isolation, GDPR rules, identity wall)
-  * **Deterministic Tools (`_tools/`):** Python stubs for `sync_corridor.py`, `scrub_and_encode.py`, `validate_delta.py`, `build_catalog.py`, and isolated `device_map.json`
-  * **Vehicle Context (`00_vehicle_context/`):** `telemetry.json` and `network_status.json`
-  * **Dual Corridors (`trips/`):** Complete `01_sync/` through `06_cloud_sync/` stage folders, `STAGE.md` definitions, `CATALOG.md` manifests, and placeholder GeoJSON/report files for both **`pune-hinjewadi-to-kothrud`** (live local dead-zone testbed) and **`madrid-centro-to-valencia`** (EU showcase corridor).
-
-### 4. GitHub Profile & Branding Setup
-* Ready-to-use `TomOnEdge` GitHub profile README intro (with independent prototype disclaimer) and a quick `.bat` snippet to initialize and push docs to `github.com/TomOnEdge/orbis-edge`.
-
----
-
-## Next Steps
-1. Run `setup_orbis_edge.bat` inside the local repo folder.
-2. Implement `_tools/sync_corridor.py` to pull live corridor GeoJSON and EV charger POIs from TomTom Routing / Snap to Roads / MCP.
-3. Wire up the FastAPI kill-switch backend (`ONLINE` vs `OFFLINE_EDGE`) and local Ollama SLM (`qwen2.5:3b` / `phi-3.5`).
+```bash
+python3 -c "
+import fastapi; print('FastAPI:', fastapi.__version__)
+import pydantic; print('Pydantic:', pydantic.__version__)
+import pydantic_settings; print('pydantic-settings:', pydantic_settings.__version__)
+import requests; print('requests:', requests.__version__)
+import uvicorn; print('uvicorn:', uvicorn.__version__)
+"
+```

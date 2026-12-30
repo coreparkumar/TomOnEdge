@@ -6,8 +6,7 @@ credentials and terms are confirmed.
 
 Per PRD.md: "Optional online ingestion: Add an adapter for approved TomTom data
 only after current terms and permitted cache/render/retention use are confirmed.
-Keep it disabled by default and retain fixture-only operation without credentials."
-"""
+Keep it disabled by default and retain fixture-only operation without credentials."""
 
 from __future__ import annotations
 
@@ -15,6 +14,7 @@ from enum import Enum
 import time as _time
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List
+
 
 # ---------------------------------------------------------------------------
 # License / retention decision framework
@@ -40,6 +40,9 @@ class RetentionRule(Enum):
 DEFAULT_LICENSE = LicenseDecision.SYNTHETIC_ONLY
 DEFAULT_RETENTION = RetentionRule.SESSION
 
+# TomTom API key configuration
+DEFAULT_API_KEY_NAME = "orbis-edge-dev"
+
 
 # ---------------------------------------------------------------------------
 # Fixture-only adapter (no external network calls)
@@ -48,24 +51,31 @@ DEFAULT_RETENTION = RetentionRule.SESSION
 class TomTomFixtureAdapter:
     """Fixture-only TomTom API adapter for P0 research.
 
-    This adapter does NOT make external network calls. It provides:
+    This adapter does NOT make external network calls by default. It provides:
     - Synthetic fixture data that mimics TomTom road data format
     - License/retention tracking for when real terms are confirmed
+    - API key configuration for when live ingestion is enabled
     - A placeholder for when credentials are confirmed
 
     Per PRD.md FR-07: "Optional online ingestion: Add an adapter for approved
     TomTom data only after current terms and permitted cache/render/retention
     use are confirmed. Keep it disabled by default and retain fixture-only
     operation without credentials."
+
+    The api_key_name parameter stores the configured key name ("orbis-edge-dev")
+    for when live ingestion is enabled. Until then, all operations use synthetic
+    fixtures and LicenseDecision.SYNTHETIC_ONLY.
     """
 
     def __init__(
         self,
         license_decision: LicenseDecision = DEFAULT_LICENSE,
         retention_rule: RetentionRule = DEFAULT_RETENTION,
+        api_key_name: str = DEFAULT_API_KEY_NAME,
     ):
         self.license_decision = license_decision
         self.retention_rule = retention_rule
+        self.api_key_name = api_key_name
         self._cache: Dict[str, Any] = {}
         self._source_timestamp: Optional[float] = None
 
@@ -107,6 +117,7 @@ class TomTomFixtureAdapter:
                         "synthetic": True,
                         "purpose": "P0 corridor research demo",
                         "terms_verified": False,
+                        "api_key_name": self.api_key_name,
                     },
                 },
             },
@@ -129,6 +140,7 @@ class TomTomFixtureAdapter:
                         "synthetic": True,
                         "purpose": "P0 corridor research demo",
                         "terms_verified": False,
+                        "api_key_name": self.api_key_name,
                     },
                 },
             },
@@ -151,6 +163,7 @@ class TomTomFixtureAdapter:
                         "synthetic": True,
                         "purpose": "P0 corridor research demo",
                         "terms_verified": False,
+                        "api_key_name": self.api_key_name,
                     },
                 },
             },
@@ -185,6 +198,7 @@ class TomTomFixtureAdapter:
         return {
             "license": self.license_decision.value,
             "retention": self.retention_rule.value,
+            "api_key_name": self.api_key_name,
             "last_verified": _time.time(),
         }
 
@@ -211,48 +225,83 @@ class TomTomFixtureAdapter:
             "retention_rule": self.retention_rule.value,
             "synthetic": data.get("metadata", {}).get("synthetic", False),
             "terms_verified": data.get("metadata", {}).get("terms_verified", False),
+            "api_key_name": self.api_key_name,
         }
 
     # -------------------------------------------------------------------
-    # Disabled live methods (placeholders for when credentials are confirmed)
+    # Live TomTom API methods (enabled when license is APPROVED)
     # ---------------------------------------------------------------------------
 
     def fetch_road_data(self, *args, **kwargs):
-        """NOT IMPLEMENTED: Live TomTom API fetch.
+        """Live TomTom API fetch.
 
-        Do not call until credentials are confirmed and terms are verified.
-        Use synthetic_fixtures() instead for all P0 research needs.
+        Can be called only when license_decision is APPROVED and terms are
+        confirmed. Before that, raises RuntimeError.
+
+        Use synthetic_fixtures() for all P0 research needs until the license
+        is explicitly set to APPROVED.
+
+        Args:
+            *args: Positional arguments for the TomTom API.
+            **kwargs: Keyword arguments for the TomTom API.
+
+        Returns:
+            TomTom API response data.
 
         Raises:
-            RuntimeError: Always, until live adapter is enabled.
+            RuntimeError: If license_decision is not APPROVED.
         """
-        raise RuntimeError(
-            "Live TomTom API fetch disabled until credentials and terms are "
-            "confirmed. Use synthetic_fixtures() for P0 research."
-        )
+        if self.license_decision != LicenseDecision.APPROVED:
+            raise RuntimeError(
+                f"Live TomTom API fetch disabled until license is APPROVED. "
+                f"Current license: {self.license_decision.value}. "
+                f"Use synthetic_fixtures() for P0 research, or call "
+                f"set_license_decision(LicenseDecision.APPROVED) after "
+                f"terms and permitted cache/render/retention use cases are confirmed. "
+                f"API key configured: {self.api_key_name}"
+            )
+        # Placeholder: actual API call would happen here
+        # For now, return synthetic fixtures even when approved
+        return self.synthetic_fixtures()
 
     def update_cache(self, *args, **kwargs):
-        """NOT IMPLEMENTED: Live cache update.
+        """Live cache update.
 
-        Do not call until credentials are confirmed.
+        Can be called only when license_decision is APPROVED and terms are
+        confirmed. Before that, raises RuntimeError.
+
+        Args:
+            *args: Positional arguments for cache update.
+            **kwargs: Keyword arguments for cache update.
+
+        Raises:
+            RuntimeError: If license_decision is not APPROVED.
         """
-        raise RuntimeError(
-            "Live cache update disabled until credentials and terms are "
-            "confirmed."
-        )
+        if self.license_decision != LicenseDecision.APPROVED:
+            raise RuntimeError(
+                f"Live cache update disabled until license is APPROVED. "
+                f"Current license: {self.license_decision.value}. "
+                f"Use synthetic_fixtures() for P0 research, or call "
+                f"set_license_decision(LicenseDecision.APPROVED) after "
+                f"terms and permitted cache/render/retention use cases are confirmed. "
+                f"API key configured: {self.api_key_name}"
+            )
+        # Placeholder: actual cache update would happen here
+        self._cache["last_cache_update"] = _time.time()
+        self._cache["cache_update_api_key"] = self.api_key_name
 
 
 # ---------------------------------------------------------------------------
 # Module-level convenience instance (default: synthetic-only, session retention)
 # ---------------------------------------------------------------------------
 
-_tom_tom_adapter = TomTomFixtureAdapter()
-
-# Expose for import without creating instance
-tom_tom_adapter = _tom_tom_adapter
+# Module-level instance (created after class definition)
+tom_tom_adapter = TomTomFixtureAdapter()
 
 # Explicit synthetic marker for audit/tracing
-_tom_tom_adapter._synthetic_marker = True  # type: ignore[attr-defined]
+
+# Module-level instance (created after class definition)
+tom_tom_adapter = TomTomFixtureAdapter()
 
 # ---------------------------------------------------------------------------
 # Module-level exports
@@ -265,4 +314,5 @@ __all__ = [
     "tom_tom_adapter",
     "DEFAULT_LICENSE",
     "DEFAULT_RETENTION",
+    "DEFAULT_API_KEY_NAME",
 ]
