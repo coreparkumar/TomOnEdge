@@ -1,11 +1,11 @@
-# CATALOG
+# Pune corridor CATALOG
+Status: NOT STARTED. All data must be synthetic or licensed and explicitly labeled.
 
-| Stage | Status | Network Scope | Primary Artifact |
-| :--- | :--- | :--- | :--- |
-| 01_sync | Pending | ONLINE ONLY | cached_corridor.geojson |
-| 02_sensing | Pending | ZERO NETWORK | raw_events/ |
-| 03_sanitization | Pending | ZERO NETWORK | clean_deltas/ |
-| 04_edge_decision | Pending | ZERO NETWORK (kill-switch) | reroutes/ |
-| 05_verification | Pending | ZERO NETWORK | validation_report.md |
-| 06_cloud_sync | Pending | RECONNECT ONLY | outbox/ |
-
+| Stage | Status | Output | Source | Updated UTC | Checksum | Validation |
+|---|---|---|---|---|---|---|
+| 01_sync | pending | - | - | - | - | - |
+| 02_sensing | deferred P1 | - | - | - | - | - |
+| 03_sanitization | deferred P1 | - | - | - | - | - |
+| 04_edge_decision | pending | - | - | - | - | - |
+| 05_verification | pending | - | - | - | - | - |
+| 06_cloud_sync | deferred P1 | - | - | - | - | - |

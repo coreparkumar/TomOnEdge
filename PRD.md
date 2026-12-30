@@ -1,211 +1,55 @@
-# PRD: GitLab Edge-SOS
+# Orbis-Edge Lite | Revised MVP PRD
+Version: 2.0 proposal | Status: design, not implemented | Owner: Paritosh Kumar
 
-**Offline, Evidence-Driven Diagnostics for Self-Managed GitLab**  
-**Author:** Paritosh Kumar  
-**Version:** 1.2 | **Status:** Proposed MVP  
-**Audience:** GitLab administrators, support engineers, open-source reviewers
+## 1. Problem and outcome
+Connectivity interruptions can make cloud-dependent navigation assistants unavailable. Demonstrate a **research-only, offline-resilient EV route assistant** on a preselected Pune corridor using permitted TomTom online data and a locally routable graph. This is an independent portfolio project, not a TomTom product or safety-certified navigation system.
 
-## 1. Summary
+## 2. Users and scenario
+- Primary reviewer: TomTom navigation, maps-platform, and edge-software engineers in Pune/Madrid.
+- Demo user: simulated EV driver on a Pune Hinjewadi-to-Kothrud corridor.
+- Scenario: while online, preload a corridor and chargers; disable all external networking; ask 'Find a reachable toll-free charger with my remaining battery'; parse locally, compute locally, validate locally, and display a route.
 
-GitLab Edge-SOS is a local-first, read-only tool that imports exported GitLab logs, normalizes events, correlates related errors, and produces evidence-linked diagnostic findings and sanitized incident reports. The MVP operates without internet access or an AI model. Optional Ollama explanations come later.
+## 3. Scope
+### P0, seven-day MVP
+FR-01 Online corridor ingestion through approved TomTom APIs, with license-aware cache policy and fixture fallback.
+FR-02 Build a **routable** local road graph with edges, nodes, costs, restrictions, provenance and freshness; a polyline alone is insufficient.
+FR-03 OFFLINE_EDGE mode blocks all external egress from backend, browser and supporting processes; provide test evidence, not just a UI counter.
+FR-04 Ollama qwen2.5:3b maps text into a constrained JSON intent schema. Invalid/slow model output fails closed to a deterministic UI form.
+FR-05 Deterministic A*/Dijkstra route search with toll filter, charger connector match, simulated battery state-of-charge, consumption estimate, 20% reserve and explicit unknown-data rejection.
+FR-06 MapLibre UI displays candidate routes, explanation, offline status, data timestamp, and simulated/not-for-driving notice.
+FR-07 Automated functional tests and reproducible latency, RAM, VRAM and network measurements.
 
-This is an independent open-source experiment, not an official GitLab product. Validate overlap with existing GitLab support utilities before claiming a feature gap.
+### P1, after MVP
+- ONNX/YOLO hazard recognition from licensed/synthetic clips, privacy scrub, event confidence checks, local outbox, reconnect review and demo-only synchronization endpoint.
+- Madrid Centro-to-Valencia corridor after Pune passes acceptance.
+### Out of scope
+- Automotive certification, real vehicle control/CAN, guaranteed charger availability, production road guidance, global offline map tiles, automatic publication of hazards to TomTom, live voice input.
 
-## 2. Problem and User Story
+## 4. Acceptance gates
+- **Offline proof:** five consecutive simulated requests after network isolation; zero observed external outbound packets across app processes; route UI remains responsive. Log test method and interface counters.
+- **Correctness:** unit fixtures cover disconnected graphs, unreachable chargers, toll-only roads, missing restrictions, insufficient reserve, wrong connector and stale data. Never fabricate a route.
+- **Performance:** record p50/p95 end-to-end latency and SLM TTFT separately, plus peak RAM/VRAM. Aspirational TTFT <200 ms, VRAM <3 GB, RAM <4 GB; no unmeasured claim of achievement.
+- **Safety:** each recommendation labeled simulated; fail closed on unknown energy/road data; no turn-by-turn real-driving advice.
+- **Privacy:** no raw imagery or IDs transmitted; event payload <250 B is a phase-two target, not proof of GDPR compliance.
+- **Reproducibility:** clean Windows setup, local fixture mode without API key, tests, demo recording and architecture notes.
 
-Troubleshooting self-managed GitLab incidents may require manually comparing NGINX, Puma, and Rails logs across timestamps, services, and correlation identifiers. Exported logs can contain sensitive information.
+## 5. Data and interfaces
+- `POST /api/intent`: `{text, vehicle_state}` -> validated intent JSON, model timing.
+- `POST /api/route`: `{origin_node, intent, battery}` -> `{status, route_nodes, distance_km, estimated_kwh, reserve_pct, reason, data_age}`.
+- `POST /api/mode`: `ONLINE | OFFLINE_EDGE`; reject unsupported modes.
+- `GET /api/health`: local process and cache status.
+- SQLite tables: `road_nodes`, `road_edges`, `chargers`, `cache_manifest`, `route_runs`, `outbox` (P1).
+- Every imported record tracks source, license/retention decision, timestamp and confidence/quality where available. Keep API secrets in `.env`, never in repo.
 
-**User story:** As a self-managed GitLab administrator or support engineer, I want to inspect an authorized diagnostic bundle locally, trace each finding to its original evidence, and export a reviewed, sanitized report.
+## 6. Architecture: Folder-Agent ICM
+`AGENTS.md` root policy -> stage-local `STAGE.md` contracts -> `CATALOG.md` manifests -> deterministic `_tools/` -> FastAPI services. Fast loop: `04_edge_decision -> 05_verification`; slow loop: `01_sync -> 02_sensing -> 03_sanitization -> 06_cloud_sync` (last three P1). AI parses intent only; routing, constraints, and privacy validation remain deterministic. No stage reads arbitrary folders or obtains undeclared network permissions.
 
-## 3. Principles
+## 7. Risks and decisions
+- TomTom cache/tiles/redistribution: verify current developer terms before storage or publication; if unclear use local synthetic fixtures, clearly labeled.
+- TomTom MCP and agent toolkit: optional integration after direct APIs work; verify availability, versions and licensing before adoption.
+- Offline basemap: use a permitted local rendering strategy or neutral local schematic; do not assume online vector tiles work offline.
+- OpenLR-style JSON is **not** automatically valid OpenLR encoding. Implement actual encoding only if validated against a specification.
+- GDPR: minimize location trace retention, scrub identifiers and obtain permission for clips; do not claim compliance from payload size alone.
 
-1. Evidence first: every finding links to source file, line/record, timestamp where available, and rule ID.
-2. Deterministic by default: no LLM dependency for parsing, rules, correlation, or export.
-3. Read-only: do not change source logs, server configuration, or services.
-4. Local-first: no external APIs, telemetry, or remote processing.
-5. Honest uncertainty: distinguish observed symptoms from hypotheses and never claim unproven root causes.
-6. Testability: versioned rules, synthetic fixtures, repeatable results, explicit failure modes.
-
-## 4. MVP Scope
-
-### In scope
-- Import an explicitly selected local directory or supported archive of exported logs.
-- Parse documented sample formats for NGINX, Puma, and GitLab Rails; warn about unsupported variants.
-- Normalize timestamp, timezone, service, severity, message, signature, correlation ID, and source reference.
-- Group recurring signatures; correlate by shared IDs and bounded timestamp windows.
-- Apply versioned deterministic rules, starting with an HTTP 502 incident scenario.
-- Show searchable/filterable events and findings in a localhost-only web UI.
-- Preview and export allowlisted, redacted Markdown and JSON summaries.
-- Work without a model or outbound networking.
-
-### Deferred
-- Ollama SLM explanations and offline troubleshooting-document retrieval.
-- Read-only `gitlab-ctl status` and host-metric collection on servers.
-- Sidekiq, Gitaly, Redis, and PostgreSQL parsers.
-- ChatOps/Zendesk integrations, automated ticket creation, and richer incident timelines.
-
-### Excluded
-- Live production agent or monitoring service; automatic remediation; model-generated command execution; public-facing UI; guaranteed root-cause identification; claims of perfect redaction.
-
-## 5. Workflow
-
-1. **Import:** Validate selected files, archive entries, file limits, and permissions.
-2. **Parse:** Stream supported formats and count malformed/unsupported records.
-3. **Normalize:** Store structured events with durable source references.
-4. **Correlate:** Group signatures; distinguish ID-based matches from time-only proximity.
-5. **Diagnose:** Apply rules that emit evidence, severity, hypotheses, and investigation steps.
-6. **Review:** Browse findings and supporting records; select content for export.
-7. **Export:** Apply field allowlist and redaction, scan final output, request confirmation, save locally.
-
-## 6. Functional Requirements and Acceptance Tests
-
-| ID | Requirement | Acceptance condition |
-|---|---|---|
-| FR-01 | Safe ingestion | Valid fixture imports; unsafe or corrupt archives fail clearly. |
-| FR-02 | Structured parsing | Golden fixture fields match expected normalized values. |
-| FR-03 | Error visibility | Malformed lines and unknown formats are counted, not silently lost. |
-| FR-04 | Correlation | Shared-ID and time-window associations are labeled separately. |
-| FR-05 | Evidence-linked findings | Each finding includes rule version and valid source event IDs. |
-| FR-06 | Searchable UI | Filter by time, service, severity, and signature; open source evidence. |
-| FR-07 | Sanitized export | Only approved fields appear; seeded synthetic secrets do not. |
-| FR-08 | Offline operation | Core workflow passes with outbound network blocked. |
-| FR-09 | Reproducibility | Identical fixture and rule version produce equivalent findings. |
-
-## 7. Data Contracts
-
-Example normalized event (synthetic):
-
-```json
-{
-  "event_id": "evt-42",
-  "source_file": "nginx/error.log",
-  "source_line": 81,
-  "timestamp_utc": "2026-01-01T10:00:00Z",
-  "service": "nginx",
-  "severity": "error",
-  "signature": "upstream_connection_failure",
-  "correlation_id": null,
-  "message_redacted": "upstream connection failed to [HOST]"
-}
-```
-
-Example finding (synthetic):
-
-```json
-{
-  "finding_id": "finding-502-01",
-  "rule_id": "HTTP_502_UPSTREAM_V1",
-  "classification": "observed_symptom",
-  "severity": "high",
-  "evidence_event_ids": ["evt-42"],
-  "hypothesis": "Upstream service availability warrants investigation",
-  "limitation": "Temporal association does not prove root cause",
-  "suggested_checks": ["Review Puma health", "Inspect related Rails errors"]
-}
-```
-
-## 8. Technical Architecture
-
-**Stack:** Python, FastAPI, SQLite, pytest, lightweight HTML/JavaScript UI. Use streaming parsers and indexed queries before introducing vector databases or agent frameworks.
-
-```text
-gitlab-edge-sos/
-  PRD.md
-  README.md
-  pyproject.toml
-  src/edge_sos/
-    cli.py
-    ingest/       # safe bundle handling
-    parsers/      # nginx, puma, rails
-    normalize/    # event schema and timestamps
-    correlate/    # signatures and event relationships
-    rules/        # versioned deterministic diagnostics
-    storage/      # SQLite and evidence references
-    privacy/      # export allowlist, redaction, audit
-    reports/      # Markdown and JSON
-    api/          # localhost FastAPI
-  ui/
-  tests/
-    fixtures/synthetic/
-    unit/
-    integration/
-    security/
-  docs/
-    supported-formats.md
-    architecture.md
-    limitations.md
-```
-
-The earlier Folder-Agent ICM layout can inform organization, but no agent runtime or stage-specific model prompt is required for MVP.
-
-## 9. Security Requirements
-
-- Bind HTTP service to `127.0.0.1` by default.
-- Reject archive traversal, escaping symlinks, decompression bombs, unsupported files, and oversized records.
-- Apply configurable memory, file, and processing limits; clearly report partial results.
-- Do not modify original inputs; use restricted local working directories.
-- Treat log contents as untrusted text; HTML-escape displayed values and never execute embedded instructions.
-- Exclude raw logs from export by default; use an explicit field allowlist and redacted excerpts.
-- Test token, bearer credential, private-key, email, IP, and hostname redaction with seeded synthetic cases.
-- Audit the final export, fail closed on detected test secrets, and require human review; do not promise zero leakage.
-- Provide local working-data deletion and documented retention behavior.
-- Verify offline operation using a network-blocked test; deployment-specific air-gap claims require separate validation.
-
-## 10. First Demo: HTTP 502 Incident
-
-Use **synthetic** NGINX, Puma, and Rails fixtures containing 502 responses, upstream errors, and unrelated noise.
-
-The demonstration must show:
-1. Import and counts of parsed, skipped, and malformed records.
-2. Recurring error signatures and timestamp correlation.
-3. A finding linked to exact source records.
-4. An explicit distinction between symptom and hypothesized cause.
-5. Reviewed, redacted `incident_summary.md` and `diagnostic_summary.json` exports.
-6. Equivalent deterministic output when outbound networking is disabled.
-
-## 11. Evaluation and Release Gates
-
-| Dimension | Test approach |
-|---|---|
-| Correctness | Golden parser fixtures and labeled positive/negative incident cases; report precision, recall, false positives. |
-| Correlation | Matching/missing IDs, clock skew, timezone differences, unrelated concurrent failures. |
-| Performance | Benchmark 100 MB, 500 MB, and 1 GB synthetic bundles where hardware allows; report time and peak RAM. |
-| Privacy | Seed synthetic secrets, scan final exports, and manually inspect samples. |
-| Reliability | Empty bundles, malformed JSON, corrupt archives, long lines, interrupted runs. |
-| Offline | Block outbound network during import, analysis, UI, and export. |
-| Repeatability | Compare repeated runs after excluding documented variable metadata. |
-
-**MVP release gate:** FR-01 through FR-09 pass; no unresolved critical security test failures; supported formats and known limitations are documented. Performance targets are not promised until benchmarked.
-
-## 12. Incremental Milestones
-
-| Stage | Deliverable | Stop/continue condition |
-|---|---|---|
-| M1 | CLI and safe ingestion | Valid, invalid, and malicious fixture tests pass. |
-| M2 | Normalized events and SQLite | Timestamp and source-reference tests pass. |
-| M3 | Signature grouping and 502 rules | Labeled incident tests pass. |
-| M4 | FastAPI and local UI | Findings can be traced to source evidence. |
-| M5 | Sanitized export and offline validation | Security, privacy, and repeatability gates pass; MVP candidate. |
-| M6 (optional) | Local AI explanations | Start only after M5; cite finding IDs and handle insufficient evidence. |
-
-Each milestone is a narrowly scoped change. Preserve unrelated working code and run tests before continuing.
-
-## 13. Optional Edge AI (Post-MVP)
-
-Use Ollama and a small local model only to explain deterministic findings. Provide bounded, sanitized evidence and curated offline documentation snippets, not raw bundles. Require finding-ID references, clearly marked uncertainty, and no executable remediation. Measure actual inference latency and memory on target hardware. If the model is disabled, core diagnostics remain functional.
-
-## 14. Open Questions
-
-- Which GitLab versions and exact log schemas are supported initially?
-- How does this differ from current maintained GitLab diagnostic utilities?
-- What retention and permission policy is appropriate for imported bundles?
-- Which packaging path is easiest to reproduce: `pipx`, container, or standalone binary?
-- Which safely redistributable fixtures are available beyond synthetic examples?
-
-## 15. Portfolio Delivery
-
-Publish a reproducible GitHub repository, tests/CI, synthetic fixtures, quickstart, architecture, security limitations, and a short HTTP 502 walkthrough. Describe Edge-SOS as an independent experiment inspired by GitLab support workflows, not an endorsed GitLab product. Write a grounded project blog covering what was attempted, tested, learned, and left unfinished.
-
-## 16. Revision Summary
-
-This revision prioritizes offline workstation analysis, deterministic diagnostics, evidence traceability, and testable security. It defers live server collection, RAG, SLM inference, and integrations. It replaces unverified memory/latency/payload-reduction and zero-leakage promises with measured evaluation criteria.
+## 8. Delivery
+Seven days: (1) scaffold + API/fixture, (2) graph/cache, (3) deterministic routing, (4) SLM schema, (5) map + offline switch, (6) isolation and benchmark tests, (7) README/demo. Gate each day with tests; do not begin P1 until P0 passes.
