@@ -503,19 +503,51 @@
       </div>
       <h1 class="hero">Orbis-Edge Lite</h1>
       <p class="subtitle">
-        An <strong>offline-resilient, fail-closed EV navigation &amp; diagnostics co-pilot</strong> combining deterministic routing, local LLM intent parsing (<code>qwen2.5:7b</code>), server-proxied live TomTom Maps, and a zero-scroll support console.
+        <strong>Use AI for interpretation, algorithms for calculation, validation for reliability, and cloud services for authoritative data.</strong>
+        An offline-resilient, fail-closed EV navigation &amp; diagnostics co-pilot that avoids using expensive probabilistic LLMs for problems deterministic algorithms solve better.
       </p>
       <div class="pill-row">
-        <span class="pill cyan">Target Roles: Edge / AI Dev &amp; Support</span>
-        <span class="pill ok">TomTom · Maps, Routing &amp; MCP</span>
-        <span class="pill ok">Infineon · Edge Safety &amp; Diagnostics</span>
-        <span class="pill warn">Simulation-Only Research MVP</span>
+        <span class="pill cyan">1. Lower LLM Cost</span>
+        <span class="pill ok">2. Zero Route Hallucinations</span>
+        <span class="pill ok">3. Python Graph &amp; EV Math</span>
+        <span class="pill warn">4. Offline Fast Path · 0 KB Egress</span>
       </div>
       <div class="grid-4" style="margin-top: 8px;">
-        <div class="box"><div class="kpi-lbl">Unit Tests</div><div class="kpi-num ok">17 / 17</div><div class="kpi-lbl">pytest · 0.03s</div></div>
+        <div class="box"><div class="kpi-lbl">Unit Tests</div><div class="kpi-num ok">20 / 20</div><div class="kpi-lbl">pytest · 0.06s</div></div>
         <div class="box"><div class="kpi-lbl">Offline Egress</div><div class="kpi-num cyan">0.0 KB</div><div class="kpi-lbl">HTTP 503 kill-switch</div></div>
         <div class="box"><div class="kpi-lbl">ICM Pipeline</div><div class="kpi-num ok">8 / 9</div><div class="kpi-lbl">P0 complete · P1 stubbed</div></div>
         <div class="box"><div class="kpi-lbl">Owner</div><div class="kpi-num" style="font-size:1.15rem;color:var(--text);">Paritosh Kumar</div><div class="kpi-lbl" style="text-transform:none;letter-spacing:0.02em;">coreparkumar/TomOnEdge</div></div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: WHY ORBIS-EDGE DESERVES CONSIDERATION -->
+    <section class="slide" data-title="Why Orbis-Edge Deserves Consideration" data-notes="Emphasize the core engineering philosophy: Orbis-Edge does not try to replace TomTom's cloud infrastructure or eliminate AI — it avoids using expensive probabilistic LLMs for deterministic geospatial &amp; battery math.">
+      <div class="eyebrow">01 · Core Engineering Philosophy</div>
+      <h2 class="title">Building smarter navigation without making everything dependent on AI.</h2>
+      <p class="lead">A well-designed AI system does not need an LLM to make every decision. Orbis-Edge separates language understanding from deterministic calculation and authoritative cloud data.</p>
+      <div class="grid-3 grow">
+        <div class="box accent">
+          <h3>1. Lower LLM Cost &amp; Dependency</h3>
+          <p>Local Ollama (<code>qwen2.5:7b</code>; <code>3B–4B</code> stretch target) extracts intent only — cutting recurring cloud LLM costs, token overhead, and external AI lock-in.</p>
+        </div>
+        <div class="box ok">
+          <h3>2. Zero Hallucinated Routes</h3>
+          <p>The LLM interprets <em>"Find a reachable charger without tolls"</em>; deterministic Python Dijkstra, <code>20%</code> reserve math, and Pydantic schemas calculate &amp; verify the route.</p>
+        </div>
+        <div class="box">
+          <h3>3. Python Over Unnecessary APIs</h3>
+          <p>Graph traversal, energy math, connector filtering, and constraint checks run locally when cached data is accurate and permitted — saving cloud calls for authoritative updates.</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="box ok">
+          <h3>4. Offline Fast Path vs. Online Deferred Path</h3>
+          <p><strong>Offline Fast Path:</strong> local intent, Dijkstra routing, battery &amp; restriction checks with <code>0.0 KB</code> egress. <strong>Online Deferred Path:</strong> refreshes TomTom tiles/routes and syncs validated deltas on reconnect.</p>
+        </div>
+        <div class="box accent">
+          <h3>5. Practical Edge AI Engineering</h3>
+          <p>Extends FastAPI, local SLMs, and structured logging into geospatial routing, EV charging constraints, and connectivity-aware edge diagnostics.</p>
+        </div>
       </div>
     </section>
 

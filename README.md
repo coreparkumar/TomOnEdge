@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Offline-resilient EV navigation intelligence &amp; diagnostics co-pilot</strong><br />
-  Independent research MVP exploring deterministic routing, local Ollama intent parsing, server-proxied TomTom Maps, and zero-egress edge diagnostics.
+  Orbis-Edge explores a cost-conscious approach to navigation intelligence: lightweight local AI for understanding, deterministic Python algorithms for decisions, and cloud APIs for authoritative data, with offline resilience built into the architecture.
 </p>
 
 <p align="center">
