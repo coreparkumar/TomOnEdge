@@ -12,7 +12,6 @@ import datetime
 import json
 import os
 import time as _time
-import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -28,8 +27,9 @@ from _synthetic_fixture import (
 )
 from ollama_intent_adapter import (
     DEFAULT_INTENTS_PATH,
-    classify_intent,
+    is_localhost_url,
     load_intent_config,
+    parse_intent_with_ollama,
 )
 
 # ---------------------------------------------------------------------------
@@ -111,6 +111,9 @@ class IntentResponse(BaseModel):
     estimated_kwh: Optional[float] = Field(None, description="estimated energy usage in kWh")
     reserve_pct: Optional[float] = Field(None, description="remaining battery reserve %")
     simulation_only: bool = Field(True, description="always true in research MVP")
+    execution_mode: str = Field("deterministic_fallback", description="ollama_local or deterministic_fallback")
+    model: Optional[str] = Field(None, description="configured Ollama model id")
+    fallback_reason: Optional[str] = Field(None, description="reason fallback was used, if any")
     timing: Dict[str, float] = Field(..., description="TTFT and total time in ms")
 
 
@@ -221,10 +224,6 @@ async def orbis_headers_and_kill_switch(request: Request, call_next):
 # ---------------------------------------------------------------------------
 # Helpers (deterministic, side-effect free)
 # ---------------------------------------------------------------------------
-
-
-def _parse_intent_keyword(text: str) -> Dict[str, Any]:
-    return classify_intent(text)
 
 
 def _evaluate_route(
@@ -366,8 +365,7 @@ def _ping_tomtom_result() -> tuple[int, Dict[str, Any]]:
 
 
 def _is_localhost_url(url: str) -> bool:
-    parsed = urllib.parse.urlparse(url)
-    return parsed.hostname in ("127.0.0.1", "localhost", "::1")
+    return is_localhost_url(url)
 
 
 def _active_ollama_model() -> str:
@@ -472,9 +470,9 @@ async def get_intents_config():
 
 @app.post("/api/intent", response_model=IntentResponse)
 async def intent_endpoint(req: IntentRequest):
-    """PRD: POST /api/intent - parse natural language intent with vehicle state."""
+    """PRD: POST /api/intent - parse natural language intent with optional local Ollama."""
     start = _time.perf_counter()
-    parsed = _parse_intent_keyword(req.text)
+    parsed = parse_intent_with_ollama(req.text)
     vehicle = req.vehicle_state
 
     route_eval = _evaluate_route(
@@ -485,7 +483,8 @@ async def intent_endpoint(req: IntentRequest):
         connector_str=vehicle.connector_type,
         allow_toll=parsed["allow_toll"],
     )
-    elapsed_ms = round((_time.perf_counter() - start) * 1000, 2)
+    total_ms = round((_time.perf_counter() - start) * 1000, 2)
+    ttft_ms = parsed["ttft_ms"] if parsed["ttft_ms"] > 0 else total_ms
 
     return IntentResponse(
         status=route_eval["status"],
@@ -496,7 +495,10 @@ async def intent_endpoint(req: IntentRequest):
         estimated_kwh=route_eval["estimated_kwh"],
         reserve_pct=route_eval["reserve_pct"],
         simulation_only=True,
-        timing={"ttft_ms": elapsed_ms, "total_ms": elapsed_ms},
+        execution_mode=parsed["execution_mode"],
+        model=parsed["model"],
+        fallback_reason=parsed["fallback_reason"],
+        timing={"ttft_ms": ttft_ms, "total_ms": total_ms},
     )
 
 
@@ -740,7 +742,12 @@ async def admin_test_slm(req: SLMTestRequest):
 
     # Context payload explicitly excludes _shared/device_map.json
     device_map_excluded = "device_map.json" not in prompt
-    parsed = _parse_intent_keyword(prompt)
+    parsed = parse_intent_with_ollama(
+        prompt,
+        ollama_url=ollama_url,
+        model=model_name,
+        force_ollama=True,
+    )
     soc_pct = 24.0 if "24%" in prompt or "battery is at 24" in prompt.lower() else 78.0
 
     route_eval = _evaluate_route(
@@ -752,11 +759,13 @@ async def admin_test_slm(req: SLMTestRequest):
         allow_toll=parsed["allow_toll"],
     )
     elapsed_ms = round((_time.perf_counter() - start) * 1000, 2)
-    latency_status = "PASS" if elapsed_ms < 200 else "WARN"
+    ttft_ms = parsed["ttft_ms"] if parsed["ttft_ms"] > 0 else elapsed_ms
+    latency_status = "PASS" if ttft_ms < 200 else "WARN"
 
     return {
         "prompt": prompt,
-        "execution_mode": "deterministic_fallback",
+        "execution_mode": parsed["execution_mode"],
+        "fallback_reason": parsed["fallback_reason"],
         "intent_config_source": parsed["config_source"],
         "intent_config_error": parsed["config_error"],
         "model_configured": model_name,
@@ -764,10 +773,12 @@ async def admin_test_slm(req: SLMTestRequest):
         "parsed_output": {
             "intent": parsed["intent"],
             "action": parsed["action"],
+            "allow_toll": parsed["allow_toll"],
             **route_eval,
             "simulation_only": True,
         },
-        "ttft_ms": elapsed_ms,
+        "ttft_ms": ttft_ms,
+        "total_ms": parsed["total_ms"] or elapsed_ms,
         "latency_status": latency_status,
         "latency_threshold_ms": 200,
         "context_isolation": {

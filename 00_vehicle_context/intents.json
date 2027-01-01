@@ -26,6 +26,8 @@
   },
   "ollama": {
     "enabled": false,
+    "timeout_seconds": 5.0,
+    "keep_alive": "5m",
     "prompt_note": "Extract only an allowlisted intent id and allow_toll boolean. Never generate route geometry."
   }
 }

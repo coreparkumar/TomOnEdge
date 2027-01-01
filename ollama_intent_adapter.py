@@ -1,16 +1,22 @@
-"""Intent adapter for Orbis-Edge Lite P0 with file-configurable rules.
+"""Intent adapter for Orbis-Edge Lite P0 with file-configurable rules and live Ollama.
 
 Reads intent definitions and keyword rules from `00_vehicle_context/intents.json`
-with automatic hot-reload when the file changes on disk. Falls back safely to
-built-in defaults if the file is missing or invalid. Per PRD.md FR-03, intents
-never produce route geometry or bypass deterministic route validation.
+with automatic hot-reload when the file changes on disk. Optional local Ollama
+inference (strictly localhost-only, schema-validated, zero external egress) maps
+natural text to an allowlisted intent id and `allow_toll` flag only. Falls back
+deterministically on disabled flag, timeout, error, or invalid output.
+
+Per PRD.md FR-03, the model never produces route geometry or bypasses validation.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time as _time
+import urllib.parse
+import urllib.request
 from enum import Enum
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
@@ -59,9 +65,11 @@ class IntentConstraintsConfig(BaseModel):
 
 
 class OllamaToggleConfig(BaseModel):
-    """Optional local Ollama configuration placeholder (disabled by default)."""
+    """Optional local Ollama configuration (disabled by default in intents.json)."""
 
     enabled: bool = False
+    timeout_seconds: float = Field(5.0, gt=0.0, le=30.0)
+    keep_alive: str = "5m"
     prompt_note: str = "Extract only an allowlisted intent id and allow_toll boolean."
 
     model_config = {"extra": "forbid"}
@@ -84,6 +92,21 @@ class IntentConfig(BaseModel):
             ids.append(self.default_intent)
         return ids
 
+    def action_for(self, intent_id: str) -> AllowedAction:
+        for rule in self.intents:
+            if rule.id == intent_id:
+                return rule.action
+        return "none"
+
+
+class OllamaIntentOutput(BaseModel):
+    """Strict schema for raw LLM output — no extra keys, no route geometry."""
+
+    intent: str = Field(..., min_length=1)
+    allow_toll: bool = Field(True)
+
+    model_config = {"extra": "forbid"}
+
 
 def _builtin_default_config() -> IntentConfig:
     return IntentConfig(
@@ -102,11 +125,14 @@ _config_lock = threading.Lock()
 _config_cache: Dict[str, Tuple[Tuple[int, int], IntentConfig, Optional[str]]] = {}
 
 
-def load_intent_config(path: Optional[Path] = None) -> Tuple[IntentConfig, str, Optional[str]]:
-    """Load and cache `intents.json`, auto-reloading when mtime or size changes.
+def is_localhost_url(url: str) -> bool:
+    """Allow only loopback addresses to enforce OFFLINE_EDGE zero external egress."""
+    parsed = urllib.parse.urlparse(url)
+    return parsed.hostname in ("127.0.0.1", "localhost", "::1")
 
-    Returns (config, source, error_message) where source is 'file' or 'builtin_fallback'.
-    """
+
+def load_intent_config(path: Optional[Path] = None) -> Tuple[IntentConfig, str, Optional[str]]:
+    """Load and cache `intents.json`, auto-reloading when mtime or size changes."""
     target = Path(path) if path is not None else DEFAULT_INTENTS_PATH
     cache_key = str(target.resolve())
 
@@ -137,7 +163,7 @@ def load_intent_config(path: Optional[Path] = None) -> Tuple[IntentConfig, str, 
 
 
 def classify_intent(text: str, *, config_path: Optional[Path] = None) -> Dict[str, Any]:
-    """Classify user text using the active (hot-reloaded) intents.json rules."""
+    """Classify user text deterministically using active (hot-reloaded) intents.json rules."""
     cfg, source, error = load_intent_config(config_path)
     text_lower = text.lower()
 
@@ -161,6 +187,153 @@ def classify_intent(text: str, *, config_path: Optional[Path] = None) -> Dict[st
         "config_version": cfg.version,
         "config_error": error,
     }
+
+
+def _build_ollama_messages(text: str, cfg: IntentConfig) -> List[Dict[str, str]]:
+    """Build a minimal, context-isolated prompt containing only intent schema + user text."""
+    intent_lines = "\n".join(
+        f'- "{r.id}": {r.description or r.id}' for r in cfg.intents
+    )
+    allowed_csv = ", ".join(f'"{i}"' for i in cfg.allowlisted_ids())
+    toll_examples = ", ".join(cfg.constraints.avoid_toll_keywords[:5])
+
+    system_prompt = (
+        "You are a strict EV navigation intent classifier. "
+        f"{cfg.ollama.prompt_note}\n"
+        f"Allowed intent ids: [{allowed_csv}].\n"
+        f"Intent definitions:\n{intent_lines}\n"
+        f'- "{cfg.default_intent}": Use when none of the above match.\n'
+        f"Set allow_toll=false if user requests avoiding tolls (e.g. {toll_examples}); otherwise true.\n"
+        'Respond ONLY with a JSON object matching exactly: {"intent": "<id>", "allow_toll": <true|false>}.'
+    )
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": text},
+    ]
+    if "device_map.json" in json.dumps(messages):
+        raise RuntimeError("Context isolation violation: device_map.json referenced in prompt")
+    return messages
+
+
+def _call_ollama_streaming(
+    *,
+    ollama_url: str,
+    model: str,
+    messages: List[Dict[str, str]],
+    timeout_s: float,
+    keep_alive: str,
+) -> Tuple[str, float, float]:
+    """Call localhost Ollama /api/chat with NDJSON streaming to measure real TTFT and total time."""
+    temperature = 0.0
+    try:
+        temperature = float(os.getenv("OLLAMA_TEMPERATURE", "0.0"))
+    except ValueError:
+        temperature = 0.0
+
+    body = json.dumps(
+        {
+            "model": model,
+            "messages": messages,
+            "stream": True,
+            "format": "json",
+            "keep_alive": keep_alive,
+            "options": {"temperature": temperature},
+        }
+    ).encode("utf-8")
+
+    req = urllib.request.Request(
+        f"{ollama_url.rstrip('/')}/api/chat",
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+
+    started = _time.perf_counter()
+    first_token_at: Optional[float] = None
+    chunks: List[str] = []
+
+    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+        for raw_line in resp:
+            line = raw_line.decode("utf-8").strip()
+            if not line:
+                continue
+            event = json.loads(line)
+            content = event.get("message", {}).get("content", "")
+            if content:
+                if first_token_at is None:
+                    first_token_at = _time.perf_counter()
+                chunks.append(content)
+            if event.get("done"):
+                break
+
+    ended = _time.perf_counter()
+    ttft_ms = round(((first_token_at or ended) - started) * 1000, 2)
+    total_ms = round((ended - started) * 1000, 2)
+    return "".join(chunks), ttft_ms, total_ms
+
+
+def parse_intent_with_ollama(
+    text: str,
+    *,
+    config_path: Optional[Path] = None,
+    ollama_url: Optional[str] = None,
+    model: Optional[str] = None,
+    force_ollama: bool = False,
+    timeout: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Parse intent with optional localhost Ollama, falling back deterministically on any issue."""
+    cfg, source, error = load_intent_config(config_path)
+    baseline = classify_intent(text, config_path=config_path)
+    eff_url = ollama_url or os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
+    eff_model = model or os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
+    eff_timeout = timeout if timeout is not None else cfg.ollama.timeout_seconds
+
+    def _fallback(reason: str, ttft_ms: float = 0.0, total_ms: float = 0.0) -> Dict[str, Any]:
+        return {
+            **baseline,
+            "execution_mode": "deterministic_fallback",
+            "model": eff_model,
+            "fallback_reason": reason,
+            "ttft_ms": ttft_ms,
+            "total_ms": total_ms,
+        }
+
+    if not force_ollama and not cfg.ollama.enabled:
+        return _fallback("ollama_disabled_in_intents_json")
+
+    if not is_localhost_url(eff_url):
+        return _fallback("non_localhost_ollama_url_blocked")
+
+    try:
+        messages = _build_ollama_messages(text, cfg)
+        raw_content, ttft_ms, total_ms = _call_ollama_streaming(
+            ollama_url=eff_url,
+            model=eff_model,
+            messages=messages,
+            timeout_s=eff_timeout,
+            keep_alive=cfg.ollama.keep_alive,
+        )
+        llm_data = json.loads(raw_content)
+        validated = OllamaIntentOutput(**llm_data)
+        allowed = set(cfg.allowlisted_ids())
+        if validated.intent not in allowed:
+            return _fallback(f"disallowed_intent:{validated.intent}", ttft_ms, total_ms)
+
+        return {
+            "intent": validated.intent,
+            "action": cfg.action_for(validated.intent),
+            "allow_toll": validated.allow_toll,
+            "config_source": source,
+            "config_version": cfg.version,
+            "config_error": error,
+            "execution_mode": "ollama_local",
+            "model": eff_model,
+            "fallback_reason": None,
+            "ttft_ms": ttft_ms,
+            "total_ms": total_ms,
+        }
+    except Exception as exc:
+        return _fallback(f"ollama_error:{type(exc).__name__}:{exc}")
 
 
 # ---------------------------------------------------------------------------
@@ -197,7 +370,7 @@ class IntentResponse(IntentResponseModel):
 
 
 class OllamaIntentAdapter:
-    """Deterministic P0 intent adapter backed by `00_vehicle_context/intents.json`."""
+    """P0 intent adapter backed by `00_vehicle_context/intents.json` + optional local Ollama."""
 
     def __init__(
         self,
@@ -218,16 +391,21 @@ class OllamaIntentAdapter:
         soc_pct: float = 78.0,
         allow_toll: Optional[bool] = None,
         timeout: Optional[float] = None,
+        force_ollama: bool = False,
     ) -> IntentResponse:
-        """Parse intent using hot-reloaded rules and evaluate route feasibility."""
+        """Parse intent (optional live Ollama + deterministic fallback) and evaluate route feasibility."""
         started = _time.perf_counter()
         eff_timeout = timeout if timeout is not None else self.timeout_seconds
 
         if self.simulate_latency:
             _time.sleep(min(0.05, eff_timeout))
-        ttft_ms = round((_time.perf_counter() - started) * 1000, 2)
 
-        parsed = classify_intent(text, config_path=self.config_path)
+        parsed = parse_intent_with_ollama(
+            text,
+            config_path=self.config_path,
+            force_ollama=force_ollama,
+            timeout=eff_timeout,
+        )
         use_toll = allow_toll if allow_toll is not None else parsed["allow_toll"]
 
         graph = make_synthetic_pune_fixture()
@@ -267,7 +445,12 @@ class OllamaIntentAdapter:
 
         return IntentResponse(
             **validated.model_dump(),
-            timing={"ttft_ms": ttft_ms, "total_ms": total_ms},
+            timing={
+                "ttft_ms": parsed["ttft_ms"] or total_ms,
+                "total_ms": total_ms,
+                "execution_mode": parsed["execution_mode"],
+                "fallback_reason": parsed["fallback_reason"],
+            },
         )
 
     def with_timeout(
@@ -324,6 +507,7 @@ class OllamaIntentAdapter:
             "config_source": source,
             "config_version": cfg.version,
             "config_error": error,
+            "ollama_enabled": cfg.ollama.enabled,
             "allowlisted_intents": cfg.allowlisted_ids(),
         }
 
@@ -336,9 +520,12 @@ __all__ = [
     "Intent",
     "IntentRule",
     "IntentConfig",
+    "OllamaIntentOutput",
     "IntentResponse",
     "IntentResponseModel",
     "DEFAULT_INTENTS_PATH",
+    "is_localhost_url",
     "load_intent_config",
     "classify_intent",
+    "parse_intent_with_ollama",
 ]
