@@ -340,6 +340,71 @@
             }
         }
 
+        // Bundled standalone fallback used ONLY over Electron file:// when FastAPI backend is not yet running.
+        const STANDALONE_PUNE = {
+            nodes: {
+                HI: { lon: 73.9168, lat: 18.5742 },
+                IC1: { lon: 73.9400, lat: 18.5600 },
+                BP1: { lon: 73.9590, lat: 18.5540 },
+                IC2: { lon: 73.9550, lat: 18.5450 },
+                KA: { lon: 73.9800, lat: 18.5200 },
+            },
+            primary: { nodes: ['HI', 'IC1', 'IC2', 'KA'], distance_km: 12.8, toll: true },
+            alternate: { nodes: ['HI', 'IC1', 'BP1', 'IC2', 'KA'], distance_km: 15.4, toll: false },
+            capacity_kwh: 40.0,
+            min_reserve_pct: 20.0,
+            consumption: 0.2,
+        };
+
+        function buildStandaloneGeojson(corridor) {
+            if (corridor !== 'pune-hinjewadi-to-kothrud') {
+                return { type: 'FeatureCollection', corridor, synthetic: true, features: [] };
+            }
+            const pt = (id) => [STANDALONE_PUNE.nodes[id].lon, STANDALONE_PUNE.nodes[id].lat];
+            const features = [
+                {
+                    type: 'Feature',
+                    id: 'route:primary',
+                    geometry: { type: 'LineString', coordinates: STANDALONE_PUNE.primary.nodes.map(pt) },
+                    properties: { kind: 'route_polyline', variant: 'primary', distance_km: 12.8, toll: true },
+                },
+                {
+                    type: 'Feature',
+                    id: 'route:alternate',
+                    geometry: { type: 'LineString', coordinates: STANDALONE_PUNE.alternate.nodes.map(pt) },
+                    properties: { kind: 'route_alternate', variant: 'alternate', distance_km: 15.4, toll: false },
+                },
+            ];
+            Object.keys(STANDALONE_PUNE.nodes).forEach((id) => {
+                const kind = id === 'HI' ? 'origin' : id === 'KA' ? 'destination' : id === 'BP1' ? 'bypass' : 'node';
+                features.push({
+                    type: 'Feature',
+                    id: `node:${id}`,
+                    geometry: { type: 'Point', coordinates: pt(id) },
+                    properties: { kind, node_id: id },
+                });
+            });
+            return { type: 'FeatureCollection', corridor, synthetic: true, features };
+        }
+
+        function evaluateStandaloneRoute(soc, allowToll) {
+            const route = allowToll ? STANDALONE_PUNE.primary : STANDALONE_PUNE.alternate;
+            const estKwh = Number((route.distance_km * STANDALONE_PUNE.consumption).toFixed(2));
+            const remPct = Number((soc - (estKwh / STANDALONE_PUNE.capacity_kwh) * 100).toFixed(1));
+            const ok = soc >= 0 && soc <= 100 && remPct >= STANDALONE_PUNE.min_reserve_pct;
+            return {
+                status: ok ? 'success' : 'failure',
+                reason: ok ? null : 'insufficient_battery_reserve',
+                route_nodes: route.nodes,
+                distance_km: route.distance_km,
+                estimated_kwh: estKwh,
+                reserve_pct: remPct,
+                data_age: 0,
+            };
+        }
+
+        const IS_FILE_MODE = window.location.protocol === 'file:';
+
         async function loadCachedCorridor() {
             onlineTilesEnabled = false;
             tileUrlTemplate = null;
@@ -372,6 +437,19 @@
                 fitBounds(currentGeojson, cached.default_coords);
             } catch (err) {
                 console.warn('Cached GeoJSON load failed:', err);
+                if (IS_FILE_MODE) {
+                    currentGeojson = buildStandaloneGeojson(activeCorridor);
+                    const hasPune = activeCorridor === 'pune-hinjewadi-to-kothrud';
+                    setMapBadge(false, hasPune ? 'OFFLINE_EDGE — Embedded Synthetic Cache (Backend offline)' : 'OFFLINE_EDGE — Madrid P1 Placeholder');
+                    updateLegend(
+                        hasPune ? 'Original (12.8 km · toll)' : 'Primary (none cached)',
+                        hasPune ? 'Alternate BP1 (15.4 km · free)' : 'Alternate (none cached)',
+                        alternateRejected
+                    );
+                    updateRouteSummary(null, []);
+                    fitBounds(currentGeojson);
+                    return;
+                }
                 currentGeojson = null;
                 setMapBadge(false, 'OFFLINE_EDGE — No Cached GeoJSON');
                 updateRouteSummary(null, []);
@@ -447,6 +525,11 @@
                 await Promise.all([loadRouteData(), loadCorridorMap()]);
             } catch (err) {
                 console.error('Mode switch failed:', err);
+                if (IS_FILE_MODE) {
+                    applyModeUI('OFFLINE_EDGE');
+                    showNotice('ONLINE mode requires the local backend proxy (start backend.bat or run.bat). Staying in OFFLINE_EDGE.', 'warn');
+                    return;
+                }
                 showNotice('Backend unreachable — mode unchanged.', 'danger');
             }
         }
@@ -513,6 +596,29 @@
                 }
             } catch (err) {
                 console.error('Route request failed:', err);
+                if (IS_FILE_MODE) {
+                    const data = evaluateStandaloneRoute(soc, allowToll);
+                    const ok = data.status === 'success';
+                    selectedVariant = allowToll ? 'primary' : 'alternate';
+                    alternateRejected = !allowToll && !ok;
+                    routeStatus.textContent = data.status.toUpperCase();
+                    routeStatus.className = 'info-value ' + (ok ? 'status-ok' : 'status-fail');
+                    routeNodes.textContent = data.route_nodes.join(' → ');
+                    routeDistance.textContent = `${data.distance_km} km`;
+                    routeEnergy.textContent = `${data.estimated_kwh} kWh`;
+                    reservePct.textContent = `${data.reserve_pct}%`;
+                    dataAge.textContent = 'embedded';
+                    routeReason.textContent = data.reason || 'standalone_offline_fixture';
+                    routeReason.className = 'info-value ' + (ok ? 'status-ok' : 'status-fail');
+                    if (legendAltSwatch) {
+                        legendAltSwatch.className = 'legend-swatch ' + (alternateRejected ? 'rejected' : 'alternate');
+                    }
+                    if (intentMeta) {
+                        intentMeta.textContent = 'Standalone offline mode — run backend.bat for live API, TomTom proxy & Ollama.';
+                    }
+                    drawMap();
+                    return;
+                }
                 routeStatus.textContent = 'ERROR';
                 routeStatus.className = 'info-value status-fail';
                 routeReason.textContent = 'backend_unreachable';
@@ -610,6 +716,36 @@
                 );
             } catch (err) {
                 console.error('Intent request failed:', err);
+                if (IS_FILE_MODE) {
+                    const low = text.toLowerCase();
+                    const noToll = /toll-free|no toll|avoid toll|free road|without toll|without paying toll/.test(low);
+                    const intentName = /charge|plug|station/.test(low) ? 'find_charger' : /battery|range|soc/.test(low) ? 'check_battery' : 'find_route';
+                    const data = evaluateStandaloneRoute(soc, !noToll);
+                    const ok = data.status === 'success';
+                    if (tollFreeToggle) tollFreeToggle.checked = noToll;
+                    selectedVariant = noToll ? 'alternate' : 'primary';
+                    alternateRejected = noToll && !ok;
+                    routeStatus.textContent = data.status.toUpperCase();
+                    routeStatus.className = 'info-value ' + (ok ? 'status-ok' : 'status-fail');
+                    routeNodes.textContent = data.route_nodes.join(' → ');
+                    routeDistance.textContent = `${data.distance_km} km`;
+                    routeEnergy.textContent = `${data.estimated_kwh} kWh`;
+                    reservePct.textContent = `${data.reserve_pct}%`;
+                    routeReason.textContent = data.reason || 'none';
+                    routeReason.className = 'info-value ' + (ok ? 'status-ok' : 'status-fail');
+                    if (legendAltSwatch) {
+                        legendAltSwatch.className = 'legend-swatch ' + (alternateRejected ? 'rejected' : 'alternate');
+                    }
+                    if (intentMeta) {
+                        intentMeta.textContent = `intent: ${intentName} · mode: standalone_embedded · start backend.bat for live API/Ollama`;
+                    }
+                    drawMap();
+                    showNotice(
+                        ok ? `Standalone "${intentName}" → ${data.route_nodes.join(' → ')} (${data.distance_km} km)` : `Rejected: ${data.reason}`,
+                        ok ? 'warn' : 'danger'
+                    );
+                    return;
+                }
                 if (intentMeta) intentMeta.textContent = 'Error calling POST /api/intent';
                 showNotice('Could not reach local backend /api/intent.', 'danger');
             } finally {

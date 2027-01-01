@@ -225,7 +225,7 @@ if "!NO_PAUSE!"=="0" (
 
     choice /C YN /M "Create a Desktop shortcut for Orbis-Edge Lite?"
     if not errorlevel 2 (
-        powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\Orbis-Edge Lite.lnk'); $s.TargetPath = '%CD%\run.bat'; $s.WorkingDirectory = '%CD%'; $s.Description = 'Orbis-Edge Lite - Offline EV Navigation'; $s.Save()"
+        powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\Orbis-Edge Lite.lnk'); $s.TargetPath = '%CD%\run.bat'; $s.WorkingDirectory = '%CD%'; $s.IconLocation = '%CD%\assets\icon.ico,0'; $s.Description = 'Orbis-Edge Lite - Offline EV Navigation'; $s.Save()"
         if not errorlevel 1 (
             echo   [OK] Desktop shortcut created
         ) else (
@@ -241,6 +241,8 @@ if "!NO_PAUSE!"=="0" (
 
 if "!BUILD_EXE!"=="1" (
     if "!HAS_NODE!"=="1" (
+        if not exist "build-local" mkdir "build-local"
+        echo %CD%> "build-local\backend-path.txt"
         echo   [*] Building Windows Electron package ^(portable + NSIS^) into dist\...
         call npm run dist
         if errorlevel 1 (

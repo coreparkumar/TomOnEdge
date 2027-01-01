@@ -1,6 +1,8 @@
 {
   "name": "orbis-edge-electron",
   "version": "0.1.0",
+  "description": "Orbis-Edge Lite — Offline-resilient EV navigation and edge AI diagnostics research MVP",
+  "author": "Paritosh Kumar",
   "main": "electron/main.js",
   "scripts": {
     "dev": "electron .",
@@ -17,10 +19,42 @@
     "electron-builder": "^26.8.1"
   },
   "build": {
-    "windows": {
-      "target": ["portable", "nsis"],
-      "artifactName": "${productName}-${version}.${ext}",
-      "files": ["electron/**", "frontend/**", "package.json"]
+    "appId": "com.coreparkumar.orbis-edge",
+    "productName": "Orbis-Edge Lite",
+    "copyright": "Copyright © 2027 Paritosh Kumar",
+    "files": [
+      "electron/**",
+      "frontend/**",
+      "assets/icon.ico",
+      "assets/icon.png",
+      "assets/logo.svg",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build-local",
+        "to": ".",
+        "filter": ["backend-path.txt"]
+      }
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        "portable",
+        "nsis"
+      ]
+    },
+    "portable": {
+      "artifactName": "Orbis-Edge-Lite-${version}-${arch}-portable.${ext}"
+    },
+    "nsis": {
+      "artifactName": "Orbis-Edge-Lite-${version}-${arch}-setup.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico"
     }
   }
 }
