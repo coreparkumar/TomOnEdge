@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Orbis-Edge Lite · Offline EV Navigation</title>
-    <link rel="stylesheet" href="style.css?v=neo1">
+    <link rel="stylesheet" href="style.css?v=neo3">
 </head>
 <body>
     <div class="app-shell">
@@ -45,37 +45,38 @@
         <main class="hud-grid">
             <section class="card" id="routeArea">
                 <div class="card-header">
-                    <h2 class="card-title"><span class="title-accent"></span>Corridor Schematic · Pune P0</h2>
-                    <span class="sim-pill">Simulated Route — Not For Driving</span>
+                    <h2 class="card-title"><span class="title-accent"></span>Interactive Corridor Map</h2>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <div class="corridor-switcher" role="group" aria-label="Corridor selector">
+                            <button class="corridor-pill active" type="button" data-corridor="pune-hinjewadi-to-kothrud">Pune</button>
+                            <button class="corridor-pill" type="button" data-corridor="madrid-centro-to-valencia">Madrid</button>
+                        </div>
+                        <span class="sim-pill">Simulated — Not For Driving</span>
+                    </div>
                 </div>
 
-                <div class="route-canvas">
-                    <svg class="route-svg" viewBox="0 0 800 170" aria-label="Local schematic route diagram">
-                        <defs>
-                            <linearGradient id="neoRouteGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                                <stop offset="0%" stop-color="#22d3ee"/>
-                                <stop offset="100%" stop-color="#6366f1"/>
-                            </linearGradient>
-                            <filter id="neoGlow" x="-20%" y="-20%" width="140%" height="140%">
-                                <feGaussianBlur stdDeviation="3.5" result="blur"/>
-                                <feMerge>
-                                    <feMergeNode in="blur"/>
-                                    <feMergeNode in="SourceGraphic"/>
-                                </feMerge>
-                            </filter>
-                        </defs>
-                        <polyline class="route-polyline" id="routePolyline" points="" stroke="url(#neoRouteGrad)" filter="url(#neoGlow)"/>
-                        <g id="routeMarkers"></g>
-                    </svg>
+                <div class="route-canvas" id="mapContainer">
+                    <canvas class="map-canvas" id="mapCanvas" aria-label="Interactive route map"></canvas>
+                    <div class="map-badge offline" id="mapModeBadge">OFFLINE_EDGE — Using Cached Corridor GeoJSON</div>
+                    <div class="map-zoom-controls">
+                        <button class="map-ctrl-btn" id="zoomInBtn" type="button" title="Zoom in">+</button>
+                        <button class="map-ctrl-btn" id="zoomOutBtn" type="button" title="Zoom out">−</button>
+                        <button class="map-ctrl-btn" id="fitRouteBtn" type="button" title="Fit route">⌖</button>
+                    </div>
+                    <div class="map-overlay-stats" id="mapOverlayStats">
+                        <span class="map-stat-pill" id="mapDistStat">Dist: --</span>
+                        <span class="map-stat-pill" id="mapEtaStat">ETA: --</span>
+                        <span class="map-stat-pill" id="mapDelayStat">Delay: --</span>
+                    </div>
                 </div>
 
                 <div class="route-info" id="routeInfo">
                     <div class="info-row">
-                        <span class="info-label">Status</span>
+                        <span class="info-label">EV Status</span>
                         <span class="info-value" id="routeStatus">loading...</span>
                     </div>
                     <div class="info-row">
-                        <span class="info-label">Route</span>
+                        <span class="info-label">Graph Path</span>
                         <span class="info-value accent" id="routeNodes">-</span>
                     </div>
                     <div class="info-row">
@@ -99,12 +100,19 @@
                         <span class="info-value" id="routeReason">none</span>
                     </div>
                 </div>
+
+                <details class="tbt-details" id="tbtDetails">
+                    <summary id="tbtSummary">Turn-by-Turn Instructions (0 steps) ▾</summary>
+                    <div class="tbt-list" id="tbtList">
+                        <div class="tbt-item"><span>No live turn-by-turn instructions cached yet. Switch to ONLINE to fetch TomTom routing.</span></div>
+                    </div>
+                </details>
             </section>
 
             <aside class="hud-side">
                 <section class="card" id="vehicleState">
                     <div class="card-header">
-                        <h2 class="card-title"><span class="title-accent"></span>Vehicle & Controls</h2>
+                        <h2 class="card-title"><span class="title-accent"></span>Vehicle &amp; Controls</h2>
                         <span class="chip chip-cyan">P0 Synthetic</span>
                     </div>
 
@@ -163,6 +171,6 @@
         </main>
     </div>
 
-    <script src="script.js?v=neo1"></script>
+    <script src="script.js?v=neo3"></script>
 </body>
 </html>

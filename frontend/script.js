@@ -1,7 +1,27 @@
-/* Orbis-Edge Lite - Offline-safe EV Navigation Frontend (Modern Neo theme) */
+/* Orbis-Edge Lite - Interactive Offline/Online EV Map HUD (zero CDN, zero exposed keys) */
 
 (function () {
     const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
+    const TILE_SIZE = 256;
+
+    function lonToWorldX(lon, zoom) {
+        return ((lon + 180) / 360) * TILE_SIZE * Math.pow(2, zoom);
+    }
+
+    function latToWorldY(lat, zoom) {
+        const clamped = Math.max(-85.0511, Math.min(85.0511, lat));
+        const rad = (clamped * Math.PI) / 180;
+        return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * TILE_SIZE * Math.pow(2, zoom);
+    }
+
+    function worldXToLon(x, zoom) {
+        return (x / (TILE_SIZE * Math.pow(2, zoom))) * 360 - 180;
+    }
+
+    function worldYToLat(y, zoom) {
+        const n = Math.PI - (2 * Math.PI * y) / (TILE_SIZE * Math.pow(2, zoom));
+        return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+    }
 
     document.addEventListener('DOMContentLoaded', () => {
         const routeStatus = document.getElementById('routeStatus');
@@ -11,8 +31,6 @@
         const reservePct = document.getElementById('reservePct');
         const dataAge = document.getElementById('dataAge');
         const routeReason = document.getElementById('routeReason');
-        const routePolyline = document.getElementById('routePolyline');
-        const routeMarkers = document.getElementById('routeMarkers');
         const socInput = document.getElementById('socInput');
         const tollFreeToggle = document.getElementById('tollFreeToggle');
         const modeOnline = document.getElementById('modeOnline');
@@ -21,6 +39,314 @@
         const statusBarText = document.getElementById('statusText');
         const modeDot = document.getElementById('modeDot');
         const adminDot = document.getElementById('adminDot');
+
+        const mapCanvas = document.getElementById('mapCanvas');
+        const ctx = mapCanvas.getContext('2d');
+        const mapModeBadge = document.getElementById('mapModeBadge');
+        const mapDistStat = document.getElementById('mapDistStat');
+        const mapEtaStat = document.getElementById('mapEtaStat');
+        const mapDelayStat = document.getElementById('mapDelayStat');
+        const tbtSummary = document.getElementById('tbtSummary');
+        const tbtList = document.getElementById('tbtList');
+        const corridorBtns = Array.from(document.querySelectorAll('.corridor-pill'));
+
+        let activeCorridor = 'pune-hinjewadi-to-kothrud';
+        let onlineTilesEnabled = false;
+        let tileUrlTemplate = null;
+        let centerLon = 73.773;
+        let centerLat = 18.549;
+        let zoom = 12;
+        let currentGeojson = null;
+        let dragging = false;
+        let dragStart = null;
+        const tileCache = new Map();
+
+        function setMapBadge(online, text) {
+            mapModeBadge.className = 'map-badge ' + (online ? 'online' : 'offline');
+            mapModeBadge.textContent = text;
+        }
+
+        function resizeCanvas() {
+            const rect = mapCanvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            mapCanvas.width = Math.max(1, Math.round(rect.width * dpr));
+            mapCanvas.height = Math.max(1, Math.round(rect.height * dpr));
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawMap();
+        }
+
+        function extractGeometry(geojson) {
+            const lines = [];
+            const points = [];
+            if (!geojson || !Array.isArray(geojson.features)) return { lines, points };
+            for (const f of geojson.features) {
+                if (!f || !f.geometry) continue;
+                const { type, coordinates } = f.geometry;
+                if (type === 'LineString' && Array.isArray(coordinates) && coordinates.length >= 2) {
+                    lines.push(coordinates);
+                } else if (type === 'Point' && Array.isArray(coordinates) && coordinates.length >= 2) {
+                    points.push({ coord: coordinates, props: f.properties || {} });
+                }
+            }
+            return { lines, points };
+        }
+
+        function fitBounds(geojson, fallbackCoords) {
+            const { lines, points } = extractGeometry(geojson);
+            const all = [];
+            lines.forEach((l) => l.forEach((c) => all.push(c)));
+            points.forEach((p) => all.push(p.coord));
+            if (all.length === 0 && fallbackCoords) {
+                all.push(fallbackCoords.origin, fallbackCoords.destination);
+            }
+            if (all.length === 0) return;
+
+            let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+            for (const [lon, lat] of all) {
+                if (lon < minLon) minLon = lon;
+                if (lon > maxLon) maxLon = lon;
+                if (lat < minLat) minLat = lat;
+                if (lat > maxLat) maxLat = lat;
+            }
+            centerLon = (minLon + maxLon) / 2;
+            centerLat = (minLat + maxLat) / 2;
+
+            const w = mapCanvas.parentElement.clientWidth || 640;
+            const h = mapCanvas.parentElement.clientHeight || 310;
+            let bestZoom = 5;
+            for (let z = 15; z >= 4; z--) {
+                const dx = Math.abs(lonToWorldX(maxLon, z) - lonToWorldX(minLon, z));
+                const dy = Math.abs(latToWorldY(maxLat, z) - latToWorldY(minLat, z));
+                if (dx < w * 0.78 && dy < h * 0.72) {
+                    bestZoom = z;
+                    break;
+                }
+            }
+            zoom = bestZoom;
+            drawMap();
+        }
+
+        function getTile(z, x, y) {
+            const key = `${z}/${x}/${y}`;
+            if (tileCache.has(key)) return tileCache.get(key);
+            const url = tileUrlTemplate
+                .replace('{z}', String(z))
+                .replace('{x}', String(x))
+                .replace('{y}', String(y));
+            const img = new Image();
+            img.onload = () => drawMap();
+            img.src = url;
+            tileCache.set(key, img);
+            return img;
+        }
+
+        function drawMap() {
+            const w = mapCanvas.parentElement.clientWidth || 640;
+            const h = mapCanvas.parentElement.clientHeight || 310;
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.fillStyle = '#0b1224';
+            ctx.fillRect(0, 0, w, h);
+
+            const cx = lonToWorldX(centerLon, zoom);
+            const cy = latToWorldY(centerLat, zoom);
+            const leftWorld = cx - w / 2;
+            const topWorld = cy - h / 2;
+
+            if (onlineTilesEnabled && tileUrlTemplate) {
+                const maxTile = (1 << zoom) - 1;
+                const minTx = Math.floor(leftWorld / TILE_SIZE);
+                const maxTx = Math.floor((leftWorld + w) / TILE_SIZE);
+                const minTy = Math.floor(topWorld / TILE_SIZE);
+                const maxTy = Math.floor((topWorld + h) / TILE_SIZE);
+                for (let tx = minTx; tx <= maxTx; tx++) {
+                    for (let ty = minTy; ty <= maxTy; ty++) {
+                        if (ty < 0 || ty > maxTile) continue;
+                        const wrappedX = ((tx % (maxTile + 1)) + (maxTile + 1)) % (maxTile + 1);
+                        const img = getTile(zoom, wrappedX, ty);
+                        if (img.complete && img.naturalWidth > 0) {
+                            ctx.drawImage(img, tx * TILE_SIZE - leftWorld, ty * TILE_SIZE - topWorld, TILE_SIZE, TILE_SIZE);
+                        }
+                    }
+                }
+            } else {
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+                ctx.lineWidth = 1;
+                for (let x = -(leftWorld % 32); x < w; x += 32) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+                }
+                for (let y = -(topWorld % 32); y < h; y += 32) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+                }
+            }
+
+            const project = ([lon, lat]) => [
+                lonToWorldX(lon, zoom) - leftWorld,
+                latToWorldY(lat, zoom) - topWorld,
+            ];
+
+            const { lines, points } = extractGeometry(currentGeojson);
+
+            if (lines.length === 0 && points.length === 0) {
+                ctx.fillStyle = '#8b9db6';
+                ctx.font = '600 13px "Segoe UI", system-ui, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('No cached GeoJSON features for this corridor yet.', w / 2, h / 2 - 6);
+                ctx.font = '11px Consolas, monospace';
+                ctx.fillText('Switch to ONLINE mode to fetch & cache TomTom routing.', w / 2, h / 2 + 16);
+                return;
+            }
+
+            lines.forEach((coords) => {
+                ctx.save();
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.shadowColor = 'rgba(34, 211, 238, 0.7)';
+                ctx.shadowBlur = 12;
+                const grad = ctx.createLinearGradient(0, 0, w, 0);
+                grad.addColorStop(0, '#22d3ee');
+                grad.addColorStop(1, '#6366f1');
+                ctx.strokeStyle = grad;
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                coords.forEach((c, idx) => {
+                    const [px, py] = project(c);
+                    if (idx === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                });
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            let firstPt = null, lastPt = null;
+            if (lines.length > 0) {
+                firstPt = lines[0][0];
+                lastPt = lines[lines.length - 1][lines[lines.length - 1].length - 1];
+            }
+
+            points.forEach(({ coord, props }) => {
+                const [px, py] = project(coord);
+                const kind = props.kind || 'node';
+                const color =
+                    kind === 'origin' ? '#34d399' :
+                    kind === 'destination' ? '#fb7185' :
+                    kind === 'charger' ? '#22d3ee' : '#34d399';
+                ctx.fillStyle = color === '#fb7185' ? 'rgba(251, 113, 133, 0.22)' : 'rgba(52, 211, 153, 0.2)';
+                ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = color;
+                ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#090e1a'; ctx.lineWidth = 1.8; ctx.stroke();
+
+                const label = props.node_id || (kind === 'origin' ? 'Origin' : kind === 'destination' ? 'Dest' : '');
+                if (label) {
+                    ctx.font = '700 10px Consolas, monospace';
+                    const tw = ctx.measureText(label).width + 12;
+                    ctx.fillStyle = 'rgba(17, 25, 46, 0.92)';
+                    ctx.fillRect(px - tw / 2, py + 10, tw, 17);
+                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+                    ctx.strokeRect(px - tw / 2, py + 10, tw, 17);
+                    ctx.fillStyle = '#f1f5f9';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(label, px, py + 22);
+                }
+            });
+
+            if (points.length === 0 && firstPt && lastPt) {
+                [[firstPt, '#34d399'], [lastPt, '#fb7185']].forEach(([c, col]) => {
+                    const [px, py] = project(c);
+                    ctx.fillStyle = col;
+                    ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+                });
+            }
+        }
+
+        function updateRouteSummary(summary, instructions) {
+            if (summary && summary.distance_m > 0) {
+                mapDistStat.textContent = `Dist: ${(summary.distance_m / 1000).toFixed(1)} km`;
+                mapEtaStat.textContent = `ETA: ${Math.max(1, Math.round(summary.travel_time_s / 60))} min`;
+                const delayMin = Math.round((summary.traffic_delay_s || 0) / 60);
+                mapDelayStat.textContent = `Delay: ${delayMin} min`;
+            } else {
+                mapDistStat.textContent = 'Dist: local fixture';
+                mapEtaStat.textContent = 'ETA: --';
+                mapDelayStat.textContent = 'Delay: 0 min';
+            }
+
+            const steps = Array.isArray(instructions) ? instructions : [];
+            tbtSummary.textContent = `Turn-by-Turn Instructions (${steps.length} steps) ▾`;
+            tbtList.innerHTML = '';
+            if (steps.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'tbt-item';
+                empty.textContent = 'No turn-by-turn instructions cached for this corridor. Switch to ONLINE to fetch live TomTom routing.';
+                tbtList.appendChild(empty);
+                return;
+            }
+            steps.forEach((step, idx) => {
+                const row = document.createElement('div');
+                row.className = 'tbt-item';
+                const left = document.createElement('span');
+                left.textContent = `${idx + 1}. ${step.message}`;
+                const right = document.createElement('span');
+                right.className = 'tbt-dist';
+                right.textContent = `${((step.route_offset_m || 0) / 1000).toFixed(1)} km`;
+                row.append(left, right);
+                tbtList.appendChild(row);
+            });
+        }
+
+        async function loadCachedCorridor() {
+            onlineTilesEnabled = false;
+            tileUrlTemplate = null;
+            try {
+                const resp = await fetch(`${API_BASE}/api/corridor/${activeCorridor}/cached`, { cache: 'no-store' });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                currentGeojson = data.geojson;
+                setMapBadge(false, 'OFFLINE_EDGE — Using Cached Corridor GeoJSON');
+                updateRouteSummary(data.summary, data.instructions);
+                fitBounds(currentGeojson, data.default_coords);
+            } catch (err) {
+                console.warn('Cached GeoJSON load failed:', err);
+                currentGeojson = null;
+                setMapBadge(false, 'OFFLINE_EDGE — No Cached GeoJSON');
+                updateRouteSummary(null, []);
+                drawMap();
+            }
+        }
+
+        async function loadCorridorMap() {
+            try {
+                const cfgResp = await fetch(`${API_BASE}/api/online/map-config`, { cache: 'no-store' });
+                if (cfgResp.status === 503 || !cfgResp.ok) {
+                    await loadCachedCorridor();
+                    return;
+                }
+                const cfg = await cfgResp.json();
+                if (!cfg.sdk_enabled) {
+                    setMapBadge(false, 'ONLINE — TOMTOM_API_KEY Missing (Using Cache)');
+                    await loadCachedCorridor();
+                    return;
+                }
+                onlineTilesEnabled = true;
+                tileUrlTemplate = cfg.tile_url_template;
+                setMapBadge(true, 'ONLINE — Live TomTom Tiles (Key Proxied)');
+
+                const rtResp = await fetch(`${API_BASE}/api/online/route/${activeCorridor}`, { cache: 'no-store' });
+                if (!rtResp.ok) {
+                    setMapBadge(true, 'ONLINE — Route Fetch Failed (Showing Cache)');
+                    await loadCachedCorridor();
+                    return;
+                }
+                const rt = await rtResp.json();
+                currentGeojson = rt.geojson;
+                updateRouteSummary(rt.summary, rt.instructions);
+                fitBounds(currentGeojson, cfg.default_corridors?.[activeCorridor]);
+            } catch (err) {
+                console.warn('Online map unavailable, falling back to cached GeoJSON:', err);
+                await loadCachedCorridor();
+            }
+        }
 
         function applyModeUI(mode) {
             const isOffline = mode === 'OFFLINE_EDGE';
@@ -44,9 +370,9 @@
                 }
                 applyModeUI(mode);
                 if (mode === 'ONLINE') {
-                    showNotice('ONLINE mode enabled (fixture-only until TomTom terms are approved).', 'warn');
+                    showNotice('ONLINE mode enabled — loading TomTom tiles & route via local proxy.', 'warn');
                 }
-                await loadRouteData();
+                await Promise.all([loadRouteData(), loadCorridorMap()]);
             } catch (err) {
                 console.error('Mode switch failed:', err);
                 showNotice('Backend unreachable — mode unchanged.', 'danger');
@@ -71,63 +397,6 @@
                     adminDot.style.boxShadow = '0 0 8px rgba(251, 113, 133, 0.7)';
                 }
             }
-        }
-
-        function renderSchematic(nodes, isSuccess) {
-            routeMarkers.innerHTML = '';
-            if (!Array.isArray(nodes) || nodes.length === 0) {
-                routePolyline.setAttribute('points', '');
-                return;
-            }
-            const span = nodes.length > 1 ? 600 / (nodes.length - 1) : 0;
-            const coords = nodes.map((label, i) => ({
-                label,
-                x: Math.round(100 + i * span),
-                y: i % 2 === 0 ? 92 : 66,
-            }));
-
-            routePolyline.setAttribute('points', coords.map((c) => `${c.x},${c.y}`).join(' '));
-            routePolyline.setAttribute('stroke', isSuccess ? 'url(#neoRouteGrad)' : '#fb7185');
-
-            const ns = 'http://www.w3.org/2000/svg';
-            coords.forEach((c) => {
-                const halo = document.createElementNS(ns, 'circle');
-                halo.setAttribute('cx', String(c.x));
-                halo.setAttribute('cy', String(c.y));
-                halo.setAttribute('r', '13');
-                halo.setAttribute('fill', isSuccess ? 'rgba(52, 211, 153, 0.16)' : 'rgba(251, 113, 133, 0.18)');
-                routeMarkers.appendChild(halo);
-
-                const circle = document.createElementNS(ns, 'circle');
-                circle.setAttribute('cx', String(c.x));
-                circle.setAttribute('cy', String(c.y));
-                circle.setAttribute('r', '6.5');
-                circle.setAttribute('fill', isSuccess ? '#34d399' : '#fb7185');
-                circle.setAttribute('stroke', '#090e1a');
-                circle.setAttribute('stroke-width', '2');
-                routeMarkers.appendChild(circle);
-
-                const pill = document.createElementNS(ns, 'rect');
-                pill.setAttribute('x', String(c.x - 24));
-                pill.setAttribute('y', String(c.y + 18));
-                pill.setAttribute('width', '48');
-                pill.setAttribute('height', '22');
-                pill.setAttribute('rx', '11');
-                pill.setAttribute('fill', '#11192e');
-                pill.setAttribute('stroke', 'rgba(148, 163, 184, 0.25)');
-                routeMarkers.appendChild(pill);
-
-                const text = document.createElementNS(ns, 'text');
-                text.setAttribute('x', String(c.x));
-                text.setAttribute('y', String(c.y + 33));
-                text.setAttribute('text-anchor', 'middle');
-                text.setAttribute('fill', '#f1f5f9');
-                text.setAttribute('font-size', '11');
-                text.setAttribute('font-weight', '700');
-                text.setAttribute('font-family', 'Consolas, ui-monospace, monospace');
-                text.textContent = c.label;
-                routeMarkers.appendChild(text);
-            });
         }
 
         async function loadRouteData() {
@@ -161,7 +430,6 @@
                 dataAge.textContent = data.data_age != null ? `${data.data_age} s` : '-';
                 routeReason.textContent = data.reason || 'none';
                 routeReason.className = 'info-value ' + (ok ? 'status-ok' : 'status-fail');
-                renderSchematic(data.route_nodes, ok);
                 if (!ok) {
                     showNotice(`Route rejected: ${data.reason}`, 'danger');
                 }
@@ -171,18 +439,48 @@
                 routeStatus.className = 'info-value status-fail';
                 routeReason.textContent = 'backend_unreachable';
                 routeReason.className = 'info-value status-fail';
-                renderSchematic([], false);
                 showNotice('Could not reach local backend /api/route.', 'danger');
             }
         }
 
+        mapCanvas.addEventListener('mousedown', (e) => {
+            dragging = true;
+            dragStart = { x: e.clientX, y: e.clientY, cx: lonToWorldX(centerLon, zoom), cy: latToWorldY(centerLat, zoom) };
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (!dragging || !dragStart) return;
+            centerLon = worldXToLon(dragStart.cx - (e.clientX - dragStart.x), zoom);
+            centerLat = worldYToLat(dragStart.cy - (e.clientY - dragStart.y), zoom);
+            drawMap();
+        });
+        window.addEventListener('mouseup', () => { dragging = false; });
+        mapCanvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            zoom = Math.max(4, Math.min(18, zoom + (e.deltaY < 0 ? 1 : -1)));
+            drawMap();
+        }, { passive: false });
+
+        document.getElementById('zoomInBtn').addEventListener('click', () => { zoom = Math.min(18, zoom + 1); drawMap(); });
+        document.getElementById('zoomOutBtn').addEventListener('click', () => { zoom = Math.max(4, zoom - 1); drawMap(); });
+        document.getElementById('fitRouteBtn').addEventListener('click', () => fitBounds(currentGeojson));
+
+        corridorBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                activeCorridor = btn.dataset.corridor;
+                corridorBtns.forEach((b) => b.classList.toggle('active', b === btn));
+                loadCorridorMap();
+            });
+        });
+
         modeOnline.addEventListener('click', () => setMode('ONLINE'));
         modeOffline.addEventListener('click', () => setMode('OFFLINE_EDGE'));
-        refreshBtn.addEventListener('click', loadRouteData);
+        refreshBtn.addEventListener('click', () => { loadRouteData(); loadCorridorMap(); });
         if (socInput) socInput.addEventListener('change', loadRouteData);
         if (tollFreeToggle) tollFreeToggle.addEventListener('change', loadRouteData);
+        window.addEventListener('resize', resizeCanvas);
 
-        fetchHealthStatus().then(loadRouteData);
+        resizeCanvas();
+        fetchHealthStatus().then(() => Promise.all([loadRouteData(), loadCorridorMap()]));
     });
 
     function showNotice(message, tone) {

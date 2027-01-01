@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Orbis-Edge Lite · Portfolio Presentation (TomTom &amp; Infineon)</title>
+<style>
+  :root {
+    --bg: #070b15;
+    --surface: rgba(16, 24, 45, 0.9);
+    --sub: rgba(23, 33, 58, 0.88);
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.3);
+    --text: #f1f5f9;
+    --text-2: #cbd5e1;
+    --muted: #8b9db6;
+    --cyan: #22d3ee;
+    --indigo: #6366f1;
+    --grad: linear-gradient(135deg, #06b6d4 0%, #6366f1 100%);
+    --ok: #34d399;
+    --ok-bg: rgba(52, 211, 153, 0.12);
+    --ok-bd: rgba(52, 211, 153, 0.36);
+    --warn: #fbbf24;
+    --warn-bg: rgba(251, 191, 36, 0.12);
+    --warn-bd: rgba(251, 191, 36, 0.36);
+    --fail: #fb7185;
+    --fail-bg: rgba(251, 113, 133, 0.12);
+    --fail-bd: rgba(251, 113, 133, 0.36);
+    --font: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font);
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(900px 520px at 8% -8%, rgba(99, 102, 241, 0.18), transparent 60%),
+      radial-gradient(800px 480px at 96% 8%, rgba(34, 211, 238, 0.14), transparent 58%),
+      radial-gradient(700px 480px at 50% 108%, rgba(16, 185, 129, 0.08), transparent 62%);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .deck {
+    position: relative;
+    height: 100vh;
+    width: 100vw;
+    display: grid;
+    grid-template-rows: 1fr 54px;
+  }
+
+  .slides-stage {
+    position: relative;
+    overflow: hidden;
+    padding: 28px 42px 14px;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+  }
+
+  .slide {
+    display: none;
+    width: 100%;
+    max-width: 1240px;
+    height: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px 44px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    flex-direction: column;
+    gap: 20px;
+    overflow: hidden;
+    animation: slide-in 0.22s ease;
+  }
+
+  .slide.active { display: flex; }
+
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.992); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--cyan);
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 18px;
+    height: 2px;
+    background: var(--grad);
+    border-radius: 2px;
+  }
+
+  h1.hero {
+    font-size: clamp(2.1rem, 4vw, 3.35rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    background: linear-gradient(120deg, #f8fafc 30%, #67e8f9 75%, #a5b4fc 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  h2.title {
+    font-size: clamp(1.45rem, 2.3vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.18;
+  }
+
+  .lead {
+    font-size: 1.02rem;
+    color: var(--text-2);
+    max-width: 72ch;
+    line-height: 1.55;
+  }
+
+  .subtitle {
+    font-size: 1.12rem;
+    color: var(--text-2);
+    line-height: 1.55;
+    max-width: 68ch;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .grow { flex: 1; min-height: 0; }
+
+  .box {
+    background: var(--sub);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .box.accent {
+    border-color: rgba(34, 211, 238, 0.34);
+    background: linear-gradient(160deg, rgba(34, 211, 238, 0.08), var(--sub) 55%);
+  }
+
+  .box.ok { border-color: var(--ok-bd); background: linear-gradient(160deg, rgba(52, 211, 153, 0.08), var(--sub) 55%); }
+  .box.warn { border-color: var(--warn-bd); background: linear-gradient(160deg, rgba(251, 191, 36, 0.08), var(--sub) 55%); }
+  .box.fail { border-color: var(--fail-bd); background: linear-gradient(160deg, rgba(251, 113, 133, 0.08), var(--sub) 55%); }
+
+  .box h3 {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .box p, .box li {
+    font-size: 0.86rem;
+    color: var(--text-2);
+    line-height: 1.5;
+  }
+
+  ul.clean {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  ul.clean li {
+    position: relative;
+    padding-left: 16px;
+  }
+
+  ul.clean li::before {
+    content: "▸";
+    position: absolute;
+    left: 0;
+    color: var(--cyan);
+    font-weight: 700;
+  }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-family: var(--font);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    border: 1px solid var(--border-strong);
+    background: rgba(9, 14, 26, 0.7);
+    color: var(--text-2);
+  }
+
+  .pill.cyan { color: var(--cyan); border-color: rgba(34, 211, 238, 0.4); background: rgba(34, 211, 238, 0.1); }
+  .pill.ok { color: var(--ok); border-color: var(--ok-bd); background: var(--ok-bg); }
+  .pill.warn { color: var(--warn); border-color: var(--warn-bd); background: var(--warn-bg); }
+  .pill.fail { color: var(--fail); border-color: var(--fail-bd); background: var(--fail-bg); }
+  .pill.mono { font-family: var(--mono); }
+
+  .kpi-num {
+    font-family: var(--mono);
+    font-size: 1.75rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .kpi-num.cyan { color: var(--cyan); }
+  .kpi-num.ok { color: var(--ok); }
+  .kpi-num.warn { color: var(--warn); }
+
+  .kpi-lbl {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  th {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  td code, .mono {
+    font-family: var(--mono);
+    font-size: 0.79rem;
+    color: var(--cyan);
+  }
+
+  .code-card {
+    background: #060a14;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    line-height: 1.55;
+    color: #bae6fd;
+    white-space: pre-wrap;
+  }
+
+  .hero-center {
+    justify-content: center;
+    gap: 24px;
+    position: relative;
+  }
+
+  .brand-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    background: var(--grad);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 8px 28px rgba(34, 211, 238, 0.3);
+  }
+
+  .svg-frame {
+    background: #080e1d;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .notes-drawer {
+    position: fixed;
+    left: 42px;
+    right: 42px;
+    bottom: 66px;
+    max-width: 1240px;
+    margin: 0 auto;
+    background: rgba(6, 10, 20, 0.96);
+    border: 1px solid rgba(34, 211, 238, 0.38);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 0.84rem;
+    color: var(--text-2);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    display: none;
+    z-index: 40;
+  }
+
+  .notes-drawer.open { display: block; }
+  .notes-drawer strong { color: var(--cyan); }
+
+  /* Controls Bar */
+  .dock {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 42px;
+    border-top: 1px solid var(--border);
+    background: rgba(8, 12, 24, 0.94);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .dock-group { display: flex; align-items: center; gap: 10px; }
+
+  .nav-btn {
+    padding: 6px 13px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--sub);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .nav-btn:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
+  .nav-btn:disabled { opacity: 0.4; cursor: default; }
+
+  .progress-track {
+    width: 180px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--grad);
+    width: 8%;
+    transition: width 0.2s ease;
+  }
+
+  .counter { font-family: var(--mono); color: var(--text-2); font-weight: 700; min-width: 58px; text-align: center; }
+
+  /* Overview Grid */
+  .overview {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 11, 21, 0.96);
+    z-index: 60;
+    padding: 36px 48px;
+    display: none;
+    flex-direction: column;
+    gap: 18px;
+    overflow-y: auto;
+  }
+
+  .overview.open { display: flex; }
+
+  .ov-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .ov-tile {
+    background: var(--sub);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    transition: all 0.14s ease;
+  }
+
+  .ov-tile:hover, .ov-tile.current { border-color: var(--cyan); background: rgba(34, 211, 238, 0.1); }
+  .ov-num { font-family: var(--mono); font-size: 0.72rem; color: var(--cyan); margin-bottom: 4px; }
+  .ov-title { font-size: 0.86rem; font-weight: 600; }
+
+  /* Print / Export PDF */
+  @media print {
+    html, body { height: auto; overflow: visible; background: #070b15 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .deck { display: block; height: auto; }
+    .slides-stage { display: block; padding: 0; overflow: visible; }
+    .slide { display: flex !important; page-break-after: always; break-after: page; height: 96vh; max-width: none; border-radius: 0; margin: 0; }
+    .dock, .notes-drawer, .overview { display: none !important; }
+  }
+
+  @media (max-width: 960px) {
+    .slides-stage { padding: 14px; }
+    .slide { padding: 20px; overflow-y: auto; }
+    .grid-2, .grid-3, .grid-4, .ov-grid { grid-template-columns: 1fr; }
+    .dock { padding: 0 14px; }
+    .progress-track { width: 90px; }
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+  <main class="slides-stage" id="stage">
+
+    <!-- SLIDE 1: TITLE -->
+    <section class="slide active hero-center" data-title="Title — Orbis-Edge Lite" data-notes="Open strong: Orbis-Edge Lite is an independent, simulation-only portfolio project built specifically to mirror real automotive edge challenges relevant to both TomTom (maps, routing, offline resilience, developer terms) and Infineon (deterministic safety, resource budgets, fail-closed validation, diagnostics).">
+      <div class="brand-badge">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z" fill="#06131f"/></svg>
+        </div>
+        <div class="eyebrow">Portfolio Case Study · Edge AI &amp; Automotive Software</div>
+      </div>
+      <h1 class="hero">Orbis-Edge Lite</h1>
+      <p class="subtitle">
+        An <strong>offline-resilient, fail-closed EV navigation &amp; diagnostics co-pilot</strong> combining deterministic routing, local LLM intent parsing (<code>qwen2.5:7b</code>), server-proxied live TomTom Maps, and a zero-scroll support console.
+      </p>
+      <div class="pill-row">
+        <span class="pill cyan">Target Roles: Edge / AI Dev &amp; Support</span>
+        <span class="pill ok">TomTom · Maps, Routing &amp; MCP</span>
+        <span class="pill ok">Infineon · Edge Safety &amp; Diagnostics</span>
+        <span class="pill warn">Simulation-Only Research MVP</span>
+      </div>
+      <div class="grid-4" style="margin-top: 8px;">
+        <div class="box"><div class="kpi-lbl">Unit Tests</div><div class="kpi-num ok">17 / 17</div><div class="kpi-lbl">pytest · 0.03s</div></div>
+        <div class="box"><div class="kpi-lbl">Offline Egress</div><div class="kpi-num cyan">0.0 KB</div><div class="kpi-lbl">HTTP 503 kill-switch</div></div>
+        <div class="box"><div class="kpi-lbl">ICM Pipeline</div><div class="kpi-num ok">8 / 9</div><div class="kpi-lbl">P0 complete · P1 stubbed</div></div>
+        <div class="box"><div class="kpi-lbl">Owner</div><div class="kpi-num" style="font-size:1.15rem;color:var(--text);">Paritosh Kumar</div><div class="kpi-lbl" style="text-transform:none;letter-spacing:0.02em;">coreparkumar/TomOnEdge</div></div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: PROBLEM -->
+    <section class="slide" data-title="The Problem" data-notes="Frame three real pain points hiring managers care about: connectivity drops in tunnels/garages, unsafe probabilistic LLM outputs, and slow field triage when edge apps fail silently.">
+      <div class="eyebrow">01 · Problem Statement</div>
+      <h2 class="title">Cloud navigation fails right when drivers and edge engineers need certainty most.</h2>
+      <p class="lead">Tunnels, basements, and rural dead zones break cloud-only AI assistants — while unguarded LLMs introduce unacceptable safety, privacy, and secret-exposure risks on edge devices.</p>
+      <div class="grid-3 grow">
+        <div class="box fail">
+          <h3>Connectivity Loss</h3>
+          <p>Cloud routing, tiles, and LLM APIs stall in tunnels or low-signal corridors. Many "offline-first" demos still silently fetch CDN scripts or map SDKs.</p>
+          <ul class="clean" style="margin-top:auto;">
+            <li>No graceful fallback path</li>
+            <li>Unverified egress leakage</li>
+          </ul>
+        </div>
+        <div class="box warn">
+          <h3>Unsafe Probabilistic AI</h3>
+          <p>Letting an LLM invent coordinates, skip battery reserve math, or ignore road restrictions fails automotive reliability expectations.</p>
+          <ul class="clean" style="margin-top:auto;">
+            <li>Hallucinated geometry</li>
+            <li>Silent failures on missing inputs</li>
+          </ul>
+        </div>
+        <div class="box accent">
+          <h3>Poor Supportability</h3>
+          <p>When an edge app breaks in the field, engineers need deterministic error codes, live kill-switch verification, key hygiene, and exportable diagnostics.</p>
+          <ul class="clean" style="margin-top:auto;">
+            <li>False-green dashboards</li>
+            <li>Hard-to-reproduce AI latency</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: SOLUTION & STACK -->
+    <section class="slide" data-title="Solution Overview" data-notes="Emphasize that every layer does one job well: LLM parses intent only; deterministic Python handles safety; FastAPI enforces the kill-switch and hides secrets; Electron stays sandboxed.">
+      <div class="eyebrow">02 · Solution Overview</div>
+      <h2 class="title">Local-first hybrid architecture: AI for intent, deterministic code for safety.</h2>
+      <div class="grid-4">
+        <div class="box accent">
+          <h3>Desktop Shell</h3>
+          <p>Hardened Electron wrapper (<code>contextIsolation: true</code>, <code>nodeIntegration: false</code>, <code>sandbox: true</code>) + zero-build HUD &amp; Admin Console.</p>
+          <span class="pill ok" style="margin-top:auto;width:fit-content;">security-check 4/4</span>
+        </div>
+        <div class="box accent">
+          <h3>FastAPI Core</h3>
+          <p>Single-process local server on <code>127.0.0.1:8000</code> with HTTP <code>503</code> kill-switch middleware, server-side secret proxy, and typed Pydantic APIs.</p>
+          <span class="pill cyan" style="margin-top:auto;width:fit-content;">0 raw keys exposed</span>
+        </div>
+        <div class="box accent">
+          <h3>Local Edge SLM</h3>
+          <p>Streaming localhost Ollama (<code>qwen2.5:7b</code>) strictly for intent extraction, backed by hot-reloadable <code>intents.json</code> and deterministic fallback.</p>
+          <span class="pill warn" style="margin-top:auto;width:fit-content;">localhost-only</span>
+        </div>
+        <div class="box accent">
+          <h3>Deterministic Core</h3>
+          <p>Dijkstra routing over directed graph with <code>20%</code> reserve, connector, toll, and restriction validation + <code>_shared/scripts/</code> tooling.</p>
+          <span class="pill ok" style="margin-top:auto;width:fit-content;">fail-closed</span>
+        </div>
+      </div>
+      <div class="box" style="margin-top:auto;">
+        <h3>Active Corridors &amp; Scope Discipline</h3>
+        <div class="grid-2" style="gap:12px;">
+          <p><span class="pill ok">P0 Active</span> &nbsp;<code>pune-hinjewadi-to-kothrud</code> — synthetic graph fixture + live proxied TomTom routing cached locally (<code>18.9 km</code>, <code>33 min</code>, <code>10</code> turn-by-turn steps).</p>
+          <p><span class="pill warn">P1 Deferred</span> &nbsp;<code>madrid-centro-to-valencia</code> — corridor skeleton &amp; placeholder GeoJSON; ONNX/YOLO sensing &amp; reconnect outbox gated behind P0 sign-off.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: ARCHITECTURE DIAGRAM -->
+    <section class="slide" data-title="Architecture & Trust Boundaries" data-notes="Walk left-to-right: Electron/HUD never touches TOMTOM_API_KEY or external hosts directly. FastAPI enforces the OFFLINE_EDGE kill-switch BEFORE opening any socket. Ollama only receives intent schema + user text — never device_map.json.">
+      <div class="eyebrow">03 · System Architecture</div>
+      <h2 class="title">Clear trust boundaries enforce offline safety and secret isolation.</h2>
+      <div class="svg-frame grow">
+        <svg viewBox="0 0 1120 340" width="100%" height="100%" role="img" aria-label="Orbis-Edge Lite Architecture Diagram">
+          <defs>
+            <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#6366f1"/>
+            </linearGradient>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#22d3ee"/>
+            </marker>
+            <marker id="arrWarn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#fbbf24"/>
+            </marker>
+          </defs>
+
+          <!-- Zone Boxes -->
+          <rect x="20" y="20" width="230" height="300" rx="14" fill="#111a31" stroke="#334155" stroke-dasharray="6 4"/>
+          <text x="135" y="46" text-anchor="middle" fill="#8b9db6" font-size="11" font-weight="700" letter-spacing="1.2">UI / SANDBOXED CLIENT</text>
+
+          <rect x="305" y="20" width="445" height="300" rx="14" fill="#0e172c" stroke="#22d3ee" stroke-opacity="0.45"/>
+          <text x="527" y="46" text-anchor="middle" fill="#22d3ee" font-size="11" font-weight="700" letter-spacing="1.2">LOCALHOST BACKEND · 127.0.0.1:8000</text>
+
+          <rect x="815" y="20" width="285" height="140" rx="14" fill="#111a31" stroke="#34d399" stroke-opacity="0.5"/>
+          <text x="957" y="46" text-anchor="middle" fill="#34d399" font-size="11" font-weight="700" letter-spacing="1.2">LOCAL AI (LOOPBACK ONLY)</text>
+
+          <rect x="815" y="180" width="285" height="140" rx="14" fill="#1b1610" stroke="#fbbf24" stroke-opacity="0.55"/>
+          <text x="957" y="206" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700" letter-spacing="1.2">EXTERNAL (ONLINE ONLY)</text>
+
+          <!-- Client Nodes -->
+          <rect x="42" y="74" width="186" height="62" rx="10" fill="#17233f" stroke="#475569"/>
+          <text x="135" y="100" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="700">Electron / Web HUD</text>
+          <text x="135" y="120" text-anchor="middle" fill="#8b9db6" font-size="10">Canvas Map · No CDN · No Key</text>
+
+          <rect x="42" y="160" width="186" height="62" rx="10" fill="#17233f" stroke="#475569"/>
+          <text x="135" y="186" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="700">Admin Console (/admin)</text>
+          <text x="135" y="206" text-anchor="middle" fill="#8b9db6" font-size="10">5-View Zero-Scroll Diagnostics</text>
+
+          <rect x="42" y="246" width="186" height="52" rx="10" fill="#17233f" stroke="#34d399" stroke-opacity="0.45"/>
+          <text x="135" y="269" text-anchor="middle" fill="#34d399" font-size="11" font-weight="700">Hardened Sandbox</text>
+          <text x="135" y="286" text-anchor="middle" fill="#8b9db6" font-size="10">contextIsolation · nodeInt:false</text>
+
+          <!-- Backend Nodes -->
+          <rect x="330" y="72" width="395" height="46" rx="10" fill="#1c2745" stroke="#fbbf24" stroke-opacity="0.7"/>
+          <text x="527" y="99" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">Kill-Switch Middleware (OFFLINE_EDGE → HTTP 503)</text>
+
+          <rect x="330" y="138" width="188" height="72" rx="10" fill="#17233f" stroke="#22d3ee" stroke-opacity="0.5"/>
+          <text x="424" y="164" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="700">Intent Router</text>
+          <text x="424" y="182" text-anchor="middle" fill="#8b9db6" font-size="10">intents.json hot-reload</text>
+          <text x="424" y="198" text-anchor="middle" fill="#22d3ee" font-size="10">strict Pydantic schema</text>
+
+          <rect x="537" y="138" width="188" height="72" rx="10" fill="#17233f" stroke="#34d399" stroke-opacity="0.5"/>
+          <text x="631" y="164" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="700">Deterministic Router</text>
+          <text x="631" y="182" text-anchor="middle" fill="#8b9db6" font-size="10">Dijkstra · 20% Reserve</text>
+          <text x="631" y="198" text-anchor="middle" fill="#34d399" font-size="10">Fail-Closed Validator</text>
+
+          <rect x="330" y="232" width="188" height="66" rx="10" fill="#17233f" stroke="#6366f1" stroke-opacity="0.55"/>
+          <text x="424" y="259" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="700">Cached GeoJSON Store</text>
+          <text x="424" y="278" text-anchor="middle" fill="#8b9db6" font-size="10">trips/&lt;corridor&gt;/01_sync/</text>
+
+          <rect x="537" y="232" width="188" height="66" rx="10" fill="#17233f" stroke="#fbbf24" stroke-opacity="0.5"/>
+          <text x="631" y="259" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="700">Tile &amp; Route Proxy</text>
+          <text x="631" y="278" text-anchor="middle" fill="#8b9db6" font-size="10">.env TOMTOM_API_KEY</text>
+
+          <!-- External / AI Nodes -->
+          <rect x="840" y="68" width="235" height="72" rx="10" fill="#17233f" stroke="#34d399" stroke-opacity="0.5"/>
+          <text x="957" y="95" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="700">Ollama · qwen2.5:7b</text>
+          <text x="957" y="114" text-anchor="middle" fill="#8b9db6" font-size="10">127.0.0.1:11434 · NDJSON stream</text>
+          <text x="957" y="129" text-anchor="middle" fill="#34d399" font-size="10">No device_map.json in prompt</text>
+
+          <rect x="840" y="226" width="235" height="72" rx="10" fill="#221b11" stroke="#fbbf24" stroke-opacity="0.55"/>
+          <text x="957" y="253" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">TomTom APIs</text>
+          <text x="957" y="272" text-anchor="middle" fill="#cbd5e1" font-size="10">Night Raster Tiles · calculateRoute</text>
+          <text x="957" y="287" text-anchor="middle" fill="#fb7185" font-size="10">Blocked (503) in OFFLINE_EDGE</text>
+
+          <!-- Arrows -->
+          <line x1="228" y1="105" x2="326" y2="96" stroke="#22d3ee" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="228" y1="190" x2="326" y2="174" stroke="#22d3ee" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="518" y1="174" x2="534" y2="174" stroke="#22d3ee" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="725" y1="168" x2="836" y2="104" stroke="#22d3ee" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="725" y1="265" x2="836" y2="262" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrWarn)"/>
+          <line x1="537" y1="265" x2="521" y2="265" stroke="#22d3ee" stroke-width="2" marker-end="url(#arr)"/>
+        </svg>
+      </div>
+      <div class="pill-row">
+        <span class="pill ok">Zero browser requests to api.tomtom.com</span>
+        <span class="pill ok">Zero TOMTOM_API_KEY in HTML / JSON / Git</span>
+        <span class="pill cyan">CORS scoped to null (file://) + localhost:8000</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: DETERMINISTIC SAFETY (INFINEON LENS) -->
+    <section class="slide" data-title="Deterministic Safety (Infineon Lens)" data-notes="Highlight Infineon relevance: embedded/automotive systems fail closed on unknown constraints. Never mutate shared graph state across async requests; enforce exact battery reserve math and typed reason codes.">
+      <div class="eyebrow">04 · Deterministic Safety &amp; Fail-Closed Core</div>
+      <h2 class="title">Every route decision is reproducible, side-effect-free, and fails closed.</h2>
+      <div class="grid-2 grow">
+        <div class="box ok">
+          <h3>Verified Safety Invariants (<code>_synthetic_fixture.py</code>)</h3>
+          <ul class="clean">
+            <li><strong>Directed Dijkstra Search:</strong> skips <code>CLOSED</code> and <code>UNKNOWN</code> restricted edges automatically — never assumes an unknown road is safe.</li>
+            <li><strong>20% Minimum Pack Reserve:</strong> enforces <code>remaining_pct &gt;= 20.0%</code> over <code>40 kWh</code> capacity (e.g., <code>24%</code> SOC → <code>17.6%</code> left → rejected!).</li>
+            <li><strong>Typed Failure Reasons:</strong> <code>insufficient_battery_reserve</code>, <code>unknown_energy_consumption</code>, <code>incompatible_connector</code>, <code>no_toll_free_path</code>, <code>road_closed</code>, <code>unknown_restriction</code>.</li>
+            <li><strong>Thread/Async Safety:</strong> <code>_evaluate_route()</code> never mutates global graph consumption across concurrent requests.</li>
+            <li><strong>Explicit Provenance:</strong> every node, edge, and response carries <code>_synthetic_marker</code> / <code>simulation_only: true</code>.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>Deterministic Test Matrix (<code>test_fixture.py</code> + <code>test_app.py</code>)</h3>
+          <table>
+            <thead><tr><th>Scenario</th><th>Outcome</th></tr></thead>
+            <tbody>
+              <tr><td>Normal path (<code>SOC=78%</code>, CCS)</td><td><span class="pill ok">SUCCESS</span> <code>HI→IC1→IC2→KA · 12.8 km</code></td></tr>
+              <tr><td>Low reserve (<code>SOC=24%</code>)</td><td><span class="pill fail">FAIL</span> <code>insufficient_battery_reserve</code></td></tr>
+              <tr><td>Missing consumption</td><td><span class="pill fail">FAIL</span> <code>unknown_energy_consumption</code></td></tr>
+              <tr><td>Toll-free requested</td><td><span class="pill fail">FAIL</span> <code>no_toll_free_path</code></td></tr>
+              <tr><td><code>CHADEMO</code> vs <code>CCS</code></td><td><span class="pill fail">FAIL</span> <code>incompatible_connector</code></td></tr>
+              <tr><td><code>UNKNOWN</code> restriction</td><td><span class="pill fail">FAIL</span> edge skipped (unreachable)</td></tr>
+              <tr><td><code>/api/online/*</code> offline</td><td><span class="pill warn">HTTP 503</span> <code>0.0 KB</code> egress</td></tr>
+            </tbody>
+          </table>
+          <div class="pill-row" style="margin-top:auto;">
+            <span class="pill ok">pytest: 17 / 17 PASS (0.03s)</span>
+            <span class="pill cyan">Wall-clock data_age_s()</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: TOMTOM LIVE INTEGRATION & FALLBACK -->
+    <section class="slide" data-title="TomTom Maps & Offline Fallback" data-notes="Tailored for TomTom: real calculateRoute + dark night raster tiles proxied server-side, automatic GeoJSON caching for offline fallback, zero key leakage, and explicit respect for TomTom developer terms / synthetic-first default.">
+      <div class="eyebrow">05 · TomTom Maps &amp; Routing Integration</div>
+      <h2 class="title">Live road-following TomTom routing in ONLINE — seamless GeoJSON cache offline.</h2>
+      <div class="grid-2 grow">
+        <div class="box accent">
+          <h3>Server-Side Proxied Endpoints (<code>app.py</code>)</h3>
+          <ul class="clean">
+            <li><code>GET /api/online/map-config</code> — returns <code>key_loaded</code>, <code>key_length</code>, proxied URLs, and corridor coordinates (never the raw key).</li>
+            <li><code>GET /api/online/map/tile/{z}/{x}/{y}.png</code> — proxies TomTom <code>basic/night</code> dark tiles with zoom/coord bounds checks.</li>
+            <li><code>GET /api/online/route/{corridor}</code> — calls <code>calculateRoute</code> (<code>instructionsType=text</code>, <code>polyline</code>, <code>sectionType=traffic</code>), converts to GeoJSON <code>LineString</code>, saves to <code>cached_corridor.geojson</code>.</li>
+            <li><code>GET /api/corridor/{corridor}/cached</code> — always local in <code>OFFLINE_EDGE</code>, zero external calls.</li>
+          </ul>
+          <span class="pill warn" style="margin-top:auto;width:fit-content;">License-gated: synthetic default until terms confirmed</span>
+        </div>
+        <div class="box">
+          <h3>Zero-Dependency Interactive Slippy Map</h3>
+          <div class="grid-3" style="gap:10px;">
+            <div class="box" style="padding:12px;"><div class="kpi-lbl">Pune Live Dist</div><div class="kpi-num cyan" style="font-size:1.35rem;">18.9 km</div></div>
+            <div class="box" style="padding:12px;"><div class="kpi-lbl">Live ETA</div><div class="kpi-num ok" style="font-size:1.35rem;">33 min</div></div>
+            <div class="box" style="padding:12px;"><div class="kpi-lbl">Instructions</div><div class="kpi-num" style="font-size:1.35rem;color:var(--text);">10 steps</div></div>
+          </div>
+          <ul class="clean" style="margin-top:6px;">
+            <li>HTML5 <code>&lt;canvas&gt;</code> Web Mercator renderer: drag-pan, wheel &amp; <code>+</code>/<code>−</code> zoom, auto-fit bounds, glowing cyan-indigo polyline.</li>
+            <li><strong>No external CDN SDK</strong> &amp; <strong>no silent npm installs</strong> — 100% compatible with hardened Electron <code>file://</code>.</li>
+            <li>Corridor switcher: <code>Pune</code> (live + cached) &amp; <code>Madrid</code> (graceful empty-cache state).</li>
+            <li>Verified live: all 9 tiles + route via <code>127.0.0.1:8000</code> only; <code>0</code> browser calls to <code>api.tomtom.com</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: LOCAL OLLAMA & CONFIGURABLE INTENTS -->
+    <section class="slide" data-title="Local Edge AI & Configurable Intents" data-notes="Be brutally honest about the real measured TTFT: warm qwen2.5:7b was 492 ms vs our aspirational 200 ms target — great talking point for quantization/smaller models like qwen3.5:4b or llama3.2:3b! Show the strict Pydantic guard and hot-reloadable intents.json.">
+      <div class="eyebrow">06 · Local Edge AI &amp; Hot-Reload Config</div>
+      <h2 class="title">Real localhost Ollama inference with strict schemas and honest latency data.</h2>
+      <div class="grid-2 grow">
+        <div class="box">
+          <h3>Live <code>qwen2.5:7b</code> Measured Benchmarks (<code>127.0.0.1:11434</code>)</h3>
+          <table>
+            <thead><tr><th>Run</th><th>Input (no keyword match)</th><th>TTFT</th><th>Total</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><span class="pill warn">Cold</span></td>
+                <td>"I am running low, get me plugged in without paying tolls" → <code>find_charger, allow_toll=false</code></td>
+                <td class="mono">11,033.6 ms</td>
+                <td class="mono">12,415.0 ms</td>
+              </tr>
+              <tr>
+                <td><span class="pill ok">Warm</span></td>
+                <td>"How many kilometers can I still drive" → <code>check_battery, allow_toll=true</code></td>
+                <td class="mono">492.1 ms</td>
+                <td class="mono">1,812.8 ms</td>
+              </tr>
+              <tr>
+                <td><span class="pill cyan">Fallback</span></td>
+                <td>Deterministic keyword rules (timeout / disabled / invalid JSON)</td>
+                <td class="mono">&lt; 1 ms</td>
+                <td class="mono">&lt; 1 ms</td>
+              </tr>
+            </tbody>
+          </table>
+          <p style="font-size:0.8rem;color:var(--warn);margin-top:auto;">
+            <strong>Honest engineering gap:</strong> warm <code>qwen2.5:7b</code> TTFT (<code>492 ms</code>) exceeds the aspirational <code>&lt; 200 ms</code> target, and cold load (<code>12.4 s</code>) exceeds the default <code>5.0 s</code> timeout — next step is testing smaller 3B–4B quantized models + pre-warm.
+          </p>
+        </div>
+        <div class="box accent">
+          <h3>Guardrails &amp; <code>00_vehicle_context/intents.json</code></h3>
+          <ul class="clean">
+            <li><strong>Streaming NDJSON</strong> measures true TTFT separately from total generation time.</li>
+            <li><strong>Strict Schema:</strong> <code>OllamaIntentOutput</code> uses <code>extra="forbid"</code> — only <code>{"intent", "allow_toll"}</code> accepted; extra fields like <code>route_nodes</code> are rejected.</li>
+            <li><strong>Context Isolation:</strong> prompt asserts <code>device_map.json</code> is excluded; non-localhost <code>OLLAMA_URL</code> blocked.</li>
+            <li><strong>Hot-Reload Config:</strong> edit rules, toll keywords, <code>ollama.enabled</code>, or <code>timeout_seconds</code> in <code>intents.json</code> with zero server restart (safe fallback on bad JSON).</li>
+          </ul>
+          <div class="code-card">{"intent": "find_charger", "allow_toll": false}  // LLM output only
+→ Deterministic _evaluate_route() enforces safety &amp; 20% reserve</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: ICM & DETERMINISTIC TOOLING -->
+    <section class="slide" data-title="Folder-Agent ICM & Tooling" data-notes="Explain why ICM (filesystem stage contracts) is practical for AI-assisted engineering: it cuts always-on prompt context, keeps stable scripts separate from per-trip artifacts, and enforces auditable checkpoints.">
+      <div class="eyebrow">07 · Engineering Workflow (Folder-Agent ICM)</div>
+      <h2 class="title">Stage-scoped filesystem contracts keep AI workflows auditable and low-token.</h2>
+      <div class="svg-frame">
+        <svg viewBox="0 0 1120 110" width="100%" height="96" role="img" aria-label="6-stage ICM pipeline">
+          <g font-family="Segoe UI, sans-serif" text-anchor="middle">
+            <rect x="10" y="18" width="160" height="72" rx="10" fill="#17233f" stroke="#fbbf24"/>
+            <text x="90" y="45" fill="#fbbf24" font-size="12" font-weight="700">01_sync</text>
+            <text x="90" y="64" fill="#cbd5e1" font-size="10">sync_corridor.py</text>
+            <text x="90" y="80" fill="#8b9db6" font-size="9">ONLINE (gated)</text>
+
+            <rect x="198" y="18" width="160" height="72" rx="10" fill="#131c33" stroke="#475569"/>
+            <text x="278" y="45" fill="#94a3b8" font-size="12" font-weight="700">02_sensing</text>
+            <text x="278" y="64" fill="#8b9db6" font-size="10">Authorized clips</text>
+            <text x="278" y="80" fill="#64748b" font-size="9">P1 · ZERO NET</text>
+
+            <rect x="386" y="18" width="160" height="72" rx="10" fill="#131c33" stroke="#475569"/>
+            <text x="466" y="45" fill="#94a3b8" font-size="12" font-weight="700">03_sanitization</text>
+            <text x="466" y="64" fill="#cbd5e1" font-size="10">scrub_and_encode.py</text>
+            <text x="466" y="80" fill="#22d3ee" font-size="9">245 B delta · P1</text>
+
+            <rect x="574" y="18" width="160" height="72" rx="10" fill="#17233f" stroke="#22d3ee"/>
+            <text x="654" y="45" fill="#22d3ee" font-size="12" font-weight="700">04_edge_decision</text>
+            <text x="654" y="64" fill="#cbd5e1" font-size="10">Ollama + Dijkstra</text>
+            <text x="654" y="80" fill="#34d399" font-size="9">P0 · ZERO NET</text>
+
+            <rect x="762" y="18" width="160" height="72" rx="10" fill="#17233f" stroke="#34d399"/>
+            <text x="842" y="45" fill="#34d399" font-size="12" font-weight="700">05_verification</text>
+            <text x="842" y="64" fill="#cbd5e1" font-size="10">validate_delta.py</text>
+            <text x="842" y="80" fill="#34d399" font-size="9">P0 · ≤ 500 B cap</text>
+
+            <rect x="950" y="18" width="160" height="72" rx="10" fill="#131c33" stroke="#475569"/>
+            <text x="1030" y="45" fill="#94a3b8" font-size="12" font-weight="700">06_cloud_sync</text>
+            <text x="1030" y="64" fill="#8b9db6" font-size="10">outbox/ review</text>
+            <text x="1030" y="80" fill="#64748b" font-size="9">P1 · RECONNECT</text>
+
+            <g fill="#22d3ee" font-size="14" font-weight="700">
+              <text x="184" y="59">›</text><text x="372" y="59">›</text><text x="560" y="59">›</text><text x="748" y="59">›</text><text x="936" y="59">›</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="grid-3 grow">
+        <div class="box">
+          <h3>4 Deterministic Scripts (<code>_shared/scripts/</code>)</h3>
+          <ul class="clean">
+            <li><code>sync_corridor.py</code> — synthetic GeoJSON exporter; live mode blocked by default.</li>
+            <li><code>scrub_and_encode.py</code> — strips plates, VIN, raw image paths; outputs <strong>245 B</strong> compact JSON.</li>
+            <li><code>validate_delta.py</code> — checks schema, bounds, PII keys, and <code>≤ 500 B</code> cap; emits <code>pass</code>/<code>fail</code> report.</li>
+            <li><code>build_catalog.py</code> — SHA-256[:16] checksums &amp; UTC manifest generation.</li>
+          </ul>
+        </div>
+        <div class="box accent">
+          <h3>Context &amp; Token Discipline</h3>
+          <ul class="clean">
+            <li><strong><code>AGENTS.md</code> trimmed:</strong> <code>83 → 42</code> lines (<code>~26%</code> smaller always-on prompt context).</li>
+            <li>Fixed drifted path references (<code>STAGE.md → CONTEXT.md</code>, <code>_tools → _shared</code>, <code>admin.html → static/admin.html</code>).</li>
+            <li>Agents load only <code>PRD.md</code>, <code>AGENTS.md</code>, active <code>CONTEXT.md</code>, and <code>CATALOG.md</code>.</li>
+          </ul>
+        </div>
+        <div class="box ok">
+          <h3>Privacy-First Payload Example</h3>
+          <div class="code-card" style="font-size:0.7rem;">{
+  "schema":"orbis-delta-v1",
+  "loc_fmt":"openlr_style_placeholder",
+  "type":"pothole",
+  "lat":18.57421,"lon":73.91681,
+  "conf":0.91,"synthetic":true,
+  "note":"Car [REDACTED] near junction"
+}
+// 245 bytes (≤250 B P1 target)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: SUPPORTABILITY & ADMIN CONSOLE -->
+    <section class="slide" data-title="Diagnostics & Support Console" data-notes="Tailored specifically for Dev/Support roles at TomTom & Infineon: instant triage, honest PASS/FAIL status with zero false greens, kill-switch matrix test, live report export, zero scroll at 1280x800.">
+      <div class="eyebrow">08 · Supportability &amp; Developer Diagnostics</div>
+      <h2 class="title">Zero-scroll 5-view Admin Console built for fast field triage and honest checks.</h2>
+      <div class="grid-2 grow">
+        <div class="box accent">
+          <h3>App-Shell Architecture (<code>1280×800</code> · <code>0 px</code> outer scroll)</h3>
+          <table>
+            <thead><tr><th>Sidebar Group</th><th>View</th><th>Support Capability</th></tr></thead>
+            <tbody>
+              <tr><td>Overview</td><td><strong>Dashboard</strong></td><td>4 KPI tiles, Health &amp; Corridors, Recent Activity log</td></tr>
+              <tr><td>Safety &amp; Net</td><td><strong>Kill-Switch &amp; Sync</strong></td><td><code>ONLINE↔OFFLINE</code> toggle, <code>Ping TomTom</code>, 3-step matrix, raw JSON inspector</td></tr>
+              <tr><td>Safety &amp; Net</td><td><strong>Outbox &amp; Reports</strong></td><td><code>500 B</code> byte-budget bars, live Markdown preview &amp; Windows-safe export</td></tr>
+              <tr><td>Pipeline &amp; AI</td><td><strong>ICM Validator</strong></td><td>3×3 grid of all 9 checks with <code>All / Pass / Fail</code> filters</td></tr>
+              <tr><td>Pipeline &amp; AI</td><td><strong>SLM &amp; Intents</strong></td><td>Editable prompt, real TTFT/mode pills, hot-reloaded <code>intents.json</code> viewer</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="box">
+          <h3>Support Engineering Details</h3>
+          <ul class="clean">
+            <li><strong>No false greens:</strong> HTTP <code>503</code> in <code>OFFLINE_EDGE</code> is explicitly verified as an expected kill-switch <code>PASS</code>; empty placeholders fail honestly (<code>8/9</code>, never faked <code>9/9</code>).</li>
+            <li><strong>Keyboard-first:</strong> <code>Alt+1..5</code> view switching + persistent bottom status dock replacing overwritten summary banners.</li>
+            <li><strong>Cache-safe serving:</strong> <code>Cache-Control: no-cache</code> + asset versioning prevents stale support dashboards during field updates.</li>
+            <li><strong>XSS-safe rendering:</strong> all dynamic API text escaped via <code>esc()</code> before DOM insertion.</li>
+          </ul>
+          <div class="pill-row" style="margin-top:auto;">
+            <span class="pill ok">All 5 Views Verified Live</span>
+            <span class="pill ok">10/10 Action Buttons PASS</span>
+            <span class="pill cyan">0 Console Errors</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: REAL BUGS CAUGHT & FIXED -->
+    <section class="slide" data-title="Real Bugs Caught & Fixed" data-notes="Hiring managers love concrete debugging stories. Every one of these 5 bugs actually happened in this repo and was caught through systematic auditing, testing, and live verification.">
+      <div class="eyebrow">09 · Debugging &amp; Hardening Highlights</div>
+      <h2 class="title">Five real defects caught through systematic testing — not guesswork.</h2>
+      <div class="grid-2 grow">
+        <div class="box fail">
+          <h3>1. Silent <code>0.0 km</code> Routing Regression</h3>
+          <p><code>_synthetic_fixture.py</code> had regressed to a stub returning <code>[origin, destination]</code> with no Dijkstra search — causing <strong>9/17 test failures</strong> and <code>0.0 km</code> "success" responses. Restored full Dijkstra + fail-closed reserve checks → <strong>17/17 PASS</strong>.</p>
+        </div>
+        <div class="box fail">
+          <h3>2. Hardcoded API Key Caught Before Commit</h3>
+          <p>A pre-commit secret scan flagged a literal TomTom key inside untracked <code>TEST/TomTest.ps1</code>. Excluded <code>TEST/</code> immediately, renamed <code>.env</code> key to <code>TOMTOM_API_KEY</code>, and moved all tile/route calls behind a server-side proxy.</p>
+        </div>
+        <div class="box warn">
+          <h3>3. Hidden CDN Leak &amp; Electron Close Crash</h3>
+          <p>Both UIs silently loaded external <code>api.mapbox.com</code> CDN assets in <code>OFFLINE_EDGE</code>, and <code>electron/main.js</code> threw <code>TypeError</code> reassigning <code>const win = null</code> on close. Removed CDNs, fixed lifecycle listeners &amp; <code>setWindowOpenHandler</code>.</p>
+        </div>
+        <div class="box accent">
+          <h3>4. Asset <code>404</code>s &amp; Stale Heuristic CSS Cache</h3>
+          <p>Live browser testing caught missing <code>/style.css</code> &amp; <code>/script.js</code> routes (HTTP <code>404</code>) and Chromium serving a cached Dec 30 stylesheet. Added explicit FastAPI routes, <code>Cache-Control: no-cache</code>, and <code>?v=</code> cache-busters.</p>
+        </div>
+      </div>
+      <div class="box ok">
+        <p><strong>5. Broken Admin Validation &amp; Scripts:</strong> fixed <code>ModuleNotFoundError: _tools.scripts</code> crash, recursive <code>TestClient</code> inside <code>/health-check</code> (<code>"3/2 corridors found"</code> bug), <code>backend.bat</code> <code>find "LISTING"</code> typo, and <code>frontend.bat</code> <code>/dev/null</code> Windows bug.</p>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: VERIFIED EVIDENCE & HONEST GAPS -->
+    <section class="slide" data-title="Evidence & Honest Limitations" data-notes="Credibility wins interviews. Clearly separate what IS verified today vs what is NOT claimed yet (host packet capture, real automotive CAN/ASIL, spec-validated binary OpenLR, P1 Madrid & sensing).">
+      <div class="eyebrow">10 · Verification Evidence &amp; Honesty</div>
+      <h2 class="title">Measured proof where it passes — explicit scope limits where it doesn't.</h2>
+      <div class="grid-2 grow">
+        <div class="box ok">
+          <h3>Verified Results (Measured 2027-01-01)</h3>
+          <table>
+            <thead><tr><th>Check</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td><code>pytest test_fixture.py</code></td><td><span class="pill ok">17 / 17 PASS</span> (0.03s)</td></tr>
+              <tr><td><code>test_app.py</code> API contracts</td><td><span class="pill ok">PASS</span></td></tr>
+              <tr><td><code>scripts/security-check.js</code></td><td><span class="pill ok">4 / 4 PASS</span></td></tr>
+              <tr><td>Admin UI (all 10 buttons, 5 views)</td><td><span class="pill ok">PASS</span> · 0 px scroll</td></tr>
+              <tr><td>Live HUD (<code>OFFLINE</code> + <code>ONLINE</code>)</td><td><span class="pill ok">PASS</span> · 0 ext. browser calls</td></tr>
+              <tr><td><code>POST /api/admin/validate-icm</code></td><td><span class="pill warn">8 / 9</span> (Madrid P1 deferred)</td></tr>
+              <tr><td><code>scrub_and_encode</code> delta</td><td><span class="pill ok">245 B</span> (≤ 250 B target)</td></tr>
+              <tr><td>AST unused-import scan</td><td><span class="pill ok">0 unused</span> across 10 files</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="box warn">
+          <h3>Explicitly Not Claimed Yet (Honest Gaps)</h3>
+          <ul class="clean">
+            <li><strong>Not production/ASIL-certified:</strong> simulation-only research MVP; no real CAN bus or vehicle control.</li>
+            <li><strong>Host-level packet capture pending:</strong> app middleware proves HTTP <code>503</code> blocking, not OS-wide firewall isolation across every daemon.</li>
+            <li><strong>Warm SLM TTFT gap:</strong> <code>qwen2.5:7b</code> warm TTFT is <code>492 ms</code> (above aspirational <code>&lt; 200 ms</code> target); cold load is <code>12.4 s</code>.</li>
+            <li><strong>OpenLR-style JSON ≠ binary OpenLR:</strong> labeled explicitly as <code>openlr_style_placeholder</code>.</li>
+            <li><strong>Third-party caching rights:</strong> verify TomTom developer terms before committing/redistributing live cached GeoJSON.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: ROLE FIT & ROADMAP -->
+    <section class="slide" data-title="Why TomTom & Infineon + Roadmap" data-notes="Close directly mapping skills to each employer's mission, plus concrete next steps if invited to demo or continue building.">
+      <div class="eyebrow">11 · Role Alignment &amp; Next Steps</div>
+      <h2 class="title">Built to demonstrate practical value for TomTom and Infineon teams.</h2>
+      <div class="grid-2">
+        <div class="box accent">
+          <h3>Why I Fit <span style="color:var(--cyan);">TomTom</span> (Maps / AI / Dev Support)</h3>
+          <ul class="clean">
+            <li>Direct hands-on integration with <strong>Routing API (<code>calculateRoute</code>), Dark Raster Tiles, GeoJSON, &amp; Turn-by-Turn guidance</strong>.</li>
+            <li>Respects <strong>API key security, license/retention gating, and honest fallback</strong> when third-party data terms aren't cleared.</li>
+            <li>Support-ready diagnostics console (<code>Kill-Switch Matrix</code>, raw JSON inspector, reproducible Markdown bug reports).</li>
+          </ul>
+        </div>
+        <div class="box ok">
+          <h3>Why I Fit <span style="color:var(--ok);">Infineon</span> (Edge AI / Safety / Support)</h3>
+          <ul class="clean">
+            <li><strong>Deterministic safety before AI:</strong> strict Pydantic schemas, fail-closed battery/restriction math, zero bypass paths.</li>
+            <li><strong>Resource &amp; latency awareness:</strong> real TTFT profiling on a 6 GB VRAM ceiling (<code>RTX 4050</code>), <code>245 B</code> edge payload budget.</li>
+            <li><strong>Systematic triage mindset:</strong> catches regressions via automated tests, secret scans, and honest pass/fail telemetry.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="box" style="margin-top:auto;">
+        <h3>Next-Step Roadmap</h3>
+        <div class="grid-3" style="gap:12px;">
+          <p><span class="pill cyan">Step 1</span> &nbsp;Benchmark <code>qwen3.5:4b</code> / <code>llama3.2:3b</code> + warm <code>keep_alive</code> to drive TTFT under <code>200 ms</code>.</p>
+          <p><span class="pill cyan">Step 2</span> &nbsp;Capture host-level egress proof (Windows Firewall + Packet Monitor) across 5 consecutive offline runs.</p>
+          <p><span class="pill cyan">Step 3</span> &nbsp;Complete P1: Madrid corridor sync, ONNX/YOLO local sensing, and reconnect outbox review endpoint.</p>
+        </div>
+      </div>
+      <div class="pill-row" style="justify-content:space-between;">
+        <span class="pill mono">github.com/coreparkumar/TomOnEdge</span>
+        <span class="pill cyan">Ready for live demo · Press N for notes · Ctrl+P to export PDF</span>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="notes-drawer" id="notesDrawer">
+    <strong>Speaker Notes:</strong> <span id="notesText"></span>
+  </div>
+
+  <footer class="dock">
+    <div class="dock-group">
+      <button class="nav-btn" id="prevBtn" type="button">← Prev</button>
+      <span class="counter" id="counter">1 / 12</span>
+      <button class="nav-btn" id="nextBtn" type="button">Next →</button>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div class="dock-group">
+      <span id="slideTitle" style="color:var(--text-2);font-weight:500;">Title</span>
+      <button class="nav-btn" id="notesBtn" type="button" title="Toggle speaker notes (N)">Notes (N)</button>
+      <button class="nav-btn" id="overviewBtn" type="button" title="Slide grid (G)">Grid (G)</button>
+      <button class="nav-btn" id="fsBtn" type="button" title="Fullscreen (F)">Full (F)</button>
+      <button class="nav-btn" id="printBtn" type="button" title="Print / Save as PDF">PDF</button>
+    </div>
+  </footer>
+</div>
+
+<div class="overview" id="overview">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <h2 class="title">Slide Overview</h2>
+    <button class="nav-btn" id="closeOvBtn" type="button">Close (Esc)</button>
+  </div>
+  <div class="ov-grid" id="ovGrid"></div>
+</div>
+
+<script>
+  (function () {
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const total = slides.length;
+    let idx = 0;
+
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const counter = document.getElementById('counter');
+    const progressFill = document.getElementById('progressFill');
+    const slideTitle = document.getElementById('slideTitle');
+    const notesDrawer = document.getElementById('notesDrawer');
+    const notesText = document.getElementById('notesText');
+    const overview = document.getElementById('overview');
+    const ovGrid = document.getElementById('ovGrid');
+
+    function renderOverview() {
+      ovGrid.innerHTML = '';
+      slides.forEach((s, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ov-tile' + (i === idx ? ' current' : '');
+        btn.innerHTML = `<div class="ov-num">SLIDE ${i + 1}</div><div class="ov-title">${s.dataset.title || ''}</div>`;
+        btn.addEventListener('click', () => { goTo(i); overview.classList.remove('open'); });
+        ovGrid.appendChild(btn);
+      });
+    }
+
+    function goTo(target) {
+      idx = Math.max(0, Math.min(total - 1, target));
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      counter.textContent = `${idx + 1} / ${total}`;
+      progressFill.style.width = `${((idx + 1) / total) * 100}%`;
+      slideTitle.textContent = slides[idx].dataset.title || '';
+      notesText.textContent = slides[idx].dataset.notes || 'No notes for this slide.';
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx === total - 1;
+      if (overview.classList.contains('open')) renderOverview();
+    }
+
+    prevBtn.addEventListener('click', () => goTo(idx - 1));
+    nextBtn.addEventListener('click', () => goTo(idx + 1));
+    document.getElementById('notesBtn').addEventListener('click', () => notesDrawer.classList.toggle('open'));
+    document.getElementById('overviewBtn').addEventListener('click', () => { renderOverview(); overview.classList.toggle('open'); });
+    document.getElementById('closeOvBtn').addEventListener('click', () => overview.classList.remove('open'));
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+    document.getElementById('fsBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goTo(idx + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(idx - 1); }
+      else if (e.key === 'Home') { goTo(0); }
+      else if (e.key === 'End') { goTo(total - 1); }
+      else if (e.key.toLowerCase() === 'n') { notesDrawer.classList.toggle('open'); }
+      else if (e.key.toLowerCase() === 'g') { renderOverview(); overview.classList.toggle('open'); }
+      else if (e.key.toLowerCase() === 'f') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      } else if (e.key === 'Escape') {
+        overview.classList.remove('open');
+        notesDrawer.classList.remove('open');
+      }
+    });
+
+    goTo(0);
+  })();
+</script>
+</body>
+</html>

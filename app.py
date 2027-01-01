@@ -17,8 +17,16 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field, field_validator
+
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(Path(__file__).parent / ".env")
+except ImportError:
+    pass
 
 from _synthetic_fixture import (
     ConnectorType,
@@ -38,6 +46,17 @@ from ollama_intent_adapter import (
 
 BASE_DIR = Path(__file__).parent
 CORRIDORS = ("pune-hinjewadi-to-kothrud", "madrid-centro-to-valencia")
+DEFAULT_CORRIDORS: Dict[str, Dict[str, List[float]]] = {
+    "pune-hinjewadi-to-kothrud": {
+        "origin": [73.7389, 18.5913],
+        "destination": [73.8077, 18.5074],
+    },
+    "madrid-centro-to-valencia": {
+        "origin": [-3.7038, 40.4168],
+        "destination": [-0.3763, 39.4699],
+    },
+}
+BACKEND_PUBLIC_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
 ALLOWED_CONNECTORS = {"CCS", "CHADEMO", "J1772", "TESLA"}
 CONNECTOR_MAP = {
     "CCS": ConnectorType.CCS,
@@ -182,6 +201,13 @@ app = FastAPI(
     title="Orbis-Edge Lite P0",
     description="Simulation-only, offline-resilient EV route assistant (research MVP)",
     version="0.1.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["null", "http://127.0.0.1:8000", "http://localhost:8000"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
 )
 
 
@@ -446,6 +472,12 @@ async def hud_script():
 async def admin_dashboard():
     """Serve the Admin & Validation Dashboard HTML."""
     return FileResponse(BASE_DIR / "static" / "admin.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/presentation", include_in_schema=False)
+async def presentation_deck():
+    """Serve the standalone offline portfolio presentation."""
+    return FileResponse(BASE_DIR / "docs" / "presentation.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -885,6 +917,205 @@ async def admin_export_report():
         "report_md": "\n".join(lines),
         "filename": f"orbis-edge-test-report-{file_stamp}.md",
         "content_type": "text/markdown",
+    }
+
+
+# ---------------------------------------------------------------------------
+# Online Map & Routing Proxy (key stays strictly server-side; 503 offline)
+# ---------------------------------------------------------------------------
+
+
+def _require_corridor(corridor: str) -> Dict[str, List[float]]:
+    if corridor not in DEFAULT_CORRIDORS:
+        raise HTTPException(status_code=404, detail=f"unknown corridor: {corridor}")
+    return DEFAULT_CORRIDORS[corridor]
+
+
+def _tomtom_key() -> str:
+    return os.getenv("TOMTOM_API_KEY", "").strip()
+
+
+@app.get("/api/online/map-config")
+async def online_map_config():
+    """Return runtime map config only in ONLINE mode (kill-switch returns 503 offline).
+
+    Never exposes raw TOMTOM_API_KEY — tiles & routing are proxied server-side.
+    """
+    api_key = _tomtom_key()
+    return {
+        "mode": current_mode,
+        "sdk_enabled": bool(api_key),
+        "key_loaded": bool(api_key),
+        "key_length": len(api_key),
+        "style_url": f"{BACKEND_PUBLIC_URL}/api/online/map/tile/{{z}}/{{x}}/{{y}}.png",
+        "tile_url_template": f"{BACKEND_PUBLIC_URL}/api/online/map/tile/{{z}}/{{x}}/{{y}}.png",
+        "route_url_base": f"{BACKEND_PUBLIC_URL}/api/online/route",
+        "default_corridors": DEFAULT_CORRIDORS,
+    }
+
+
+@app.get("/api/online/map/tile/{z}/{x}/{y}.png")
+async def online_map_tile(z: int, x: int, y: int):
+    """Proxy TomTom dark raster map tiles server-side (503 in OFFLINE_EDGE; key never leaked)."""
+    if z < 0 or z > 22:
+        raise HTTPException(status_code=400, detail="invalid zoom level")
+    max_coord = (1 << z) - 1
+    if x < 0 or y < 0 or x > max_coord or y > max_coord:
+        raise HTTPException(status_code=400, detail="tile coordinates out of range")
+
+    api_key = _tomtom_key()
+    if not api_key:
+        raise HTTPException(status_code=503, detail="TOMTOM_API_KEY not configured")
+
+    url = f"https://api.tomtom.com/map/1/tile/basic/night/{z}/{x}/{y}.png?key={api_key}&tileSize=256"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Orbis-Edge-Lite/0.1"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = resp.read()
+        return Response(
+            content=data,
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
+    except Exception:
+        raise HTTPException(status_code=502, detail="TomTom tile fetch failed")
+
+
+@app.get("/api/online/route/{corridor}")
+async def online_route(corridor: str):
+    """Fetch road-following route from TomTom calculateRoute, convert to GeoJSON, and cache locally."""
+    coords = _require_corridor(corridor)
+    api_key = _tomtom_key()
+    if not api_key:
+        raise HTTPException(status_code=503, detail="TOMTOM_API_KEY not configured")
+
+    o_lon, o_lat = coords["origin"]
+    d_lon, d_lat = coords["destination"]
+    url = (
+        f"https://api.tomtom.com/routing/1/calculateRoute/"
+        f"{o_lat},{o_lon}:{d_lat},{d_lon}/json"
+        f"?instructionsType=text&routeRepresentation=polyline&sectionType=traffic&key={api_key}"
+    )
+
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Orbis-Edge-Lite/0.1"})
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        raise HTTPException(status_code=502, detail="TomTom routing API request failed")
+
+    routes = payload.get("routes") or []
+    if not routes:
+        raise HTTPException(status_code=502, detail="TomTom returned no routes")
+
+    route = routes[0]
+    summary = route.get("summary") or {}
+    legs = route.get("legs") or []
+    line_coords: List[List[float]] = []
+    for leg in legs:
+        for pt in leg.get("points") or []:
+            lat = pt.get("latitude")
+            lon = pt.get("longitude")
+            if lat is not None and lon is not None:
+                line_coords.append([round(float(lon), 6), round(float(lat), 6)])
+
+    if len(line_coords) < 2:
+        raise HTTPException(status_code=502, detail="TomTom route contained insufficient points")
+
+    raw_instructions = (route.get("guidance") or {}).get("instructions") or []
+    instructions: List[Dict[str, Any]] = [
+        {
+            "message": item.get("message", ""),
+            "street": item.get("street", ""),
+            "route_offset_m": item.get("routeOffsetInMeters", 0),
+            "maneuver": item.get("maneuver", ""),
+        }
+        for item in raw_instructions[:40]
+        if item.get("message")
+    ]
+
+    ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    route_summary = {
+        "distance_m": int(summary.get("lengthInMeters", 0)),
+        "travel_time_s": int(summary.get("travelTimeInSeconds", 0)),
+        "traffic_delay_s": int(summary.get("trafficDelayInSeconds", 0)),
+    }
+
+    geojson: Dict[str, Any] = {
+        "type": "FeatureCollection",
+        "corridor": corridor,
+        "synthetic": False,
+        "source": "tomtom_routing_api",
+        "license_decision": "online_cached",
+        "generated_utc": ts,
+        "summary": route_summary,
+        "instructions": instructions,
+        "features": [
+            {
+                "type": "Feature",
+                "id": f"route:{corridor}",
+                "geometry": {"type": "LineString", "coordinates": line_coords},
+                "properties": {
+                    "kind": "route_polyline",
+                    "corridor": corridor,
+                    **route_summary,
+                    "source": "tomtom_routing_api",
+                    "timestamp": ts,
+                },
+            },
+            {
+                "type": "Feature",
+                "id": f"origin:{corridor}",
+                "geometry": {"type": "Point", "coordinates": line_coords[0]},
+                "properties": {"kind": "origin", "corridor": corridor},
+            },
+            {
+                "type": "Feature",
+                "id": f"destination:{corridor}",
+                "geometry": {"type": "Point", "coordinates": line_coords[-1]},
+                "properties": {"kind": "destination", "corridor": corridor},
+            },
+        ],
+    }
+
+    # Cache exact road-following GeoJSON locally for OFFLINE_EDGE fallback.
+    cache_path = BASE_DIR / "trips" / corridor / "01_sync" / "cached_corridor.geojson"
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    cache_path.write_text(json.dumps(geojson, indent=2) + "\n", encoding="utf-8")
+
+    return {
+        "corridor": corridor,
+        "mode": "ONLINE",
+        "source": "tomtom_routing_api",
+        "cached_path": str(cache_path.relative_to(BASE_DIR)),
+        "summary": route_summary,
+        "instructions": instructions,
+        "geojson": geojson,
+    }
+
+
+@app.get("/api/corridor/{corridor}/cached")
+async def cached_corridor_geojson(corridor: str):
+    """Serve local cached GeoJSON for OFFLINE_EDGE fallback (zero external egress)."""
+    coords = _require_corridor(corridor)
+    cache_path = BASE_DIR / "trips" / corridor / "01_sync" / "cached_corridor.geojson"
+    if not cache_path.exists():
+        raise HTTPException(status_code=404, detail="cached_corridor.geojson not found")
+
+    try:
+        geojson = json.loads(cache_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=500, detail=f"invalid cached GeoJSON: {exc}")
+
+    return {
+        "corridor": corridor,
+        "mode": current_mode,
+        "source": geojson.get("source", "local_cache"),
+        "synthetic": bool(geojson.get("synthetic", True)),
+        "default_coords": coords,
+        "summary": geojson.get("summary"),
+        "instructions": geojson.get("instructions") or [],
+        "geojson": geojson,
     }
 
 

@@ -25,6 +25,7 @@ footage/
 
 # Node / Electron
 node_modules/
+dist/
 
 # ORBIS-Edge specific
 orbis_edge_*.md
