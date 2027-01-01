@@ -413,16 +413,74 @@
   .ov-num { font-family: var(--mono); font-size: 0.72rem; color: var(--cyan); margin-bottom: 4px; }
   .ov-title { font-size: 0.86rem; font-weight: 600; }
 
-  /* Print / Export PDF */
-  @media print {
-    html, body { height: auto; overflow: visible; background: #070b15 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .deck { display: block; height: auto; }
-    .slides-stage { display: block; padding: 0; overflow: visible; }
-    .slide { display: flex !important; page-break-after: always; break-after: page; height: 96vh; max-width: none; border-radius: 0; margin: 0; }
-    .dock, .notes-drawer, .overview { display: none !important; }
+  /* Print / Export PDF (16:9 widescreen, zero animation blanking) */
+  @page {
+    size: 13.333in 7.5in;
+    margin: 0;
   }
 
-  @media (max-width: 960px) {
+  @media print {
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      animation: none !important;
+      transition: none !important;
+    }
+    html, body {
+      width: 13.333in;
+      height: auto !important;
+      overflow: visible !important;
+      background: #070b15 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .deck {
+      display: block !important;
+      width: 13.333in;
+      height: auto !important;
+    }
+    .slides-stage {
+      display: block !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      overflow: visible !important;
+    }
+    .slide {
+      display: flex !important;
+      opacity: 1 !important;
+      transform: none !important;
+      width: 13.333in !important;
+      height: 7.5in !important;
+      max-width: none !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 36px 46px !important;
+      background-color: #0b1224 !important;
+      background-image:
+        radial-gradient(760px 420px at 8% -8%, rgba(99, 102, 241, 0.2), transparent 62%),
+        radial-gradient(680px 380px at 96% 8%, rgba(34, 211, 238, 0.14), transparent 60%) !important;
+      break-after: page;
+      page-break-after: always;
+      overflow: hidden !important;
+    }
+    .slide:last-of-type {
+      break-after: auto;
+      page-break-after: auto;
+    }
+    h1.hero {
+      background: none !important;
+      -webkit-background-clip: border-box !important;
+      background-clip: border-box !important;
+      color: #f0f9ff !important;
+    }
+    .dock, .notes-drawer, .overview {
+      display: none !important;
+    }
+  }
+
+  @media screen and (max-width: 960px) {
     .slides-stage { padding: 14px; }
     .slide { padding: 20px; overflow-y: auto; }
     .grid-2, .grid-3, .grid-4, .ov-grid { grid-template-columns: 1fr; }
