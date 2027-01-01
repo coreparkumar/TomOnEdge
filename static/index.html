@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Orbis-Edge Lite · Offline EV Navigation</title>
-    <link rel="stylesheet" href="style.css?v=neo3">
+    <link rel="stylesheet" href="style.css?v=neo5">
 </head>
 <body>
     <div class="app-shell">
@@ -55,6 +55,22 @@
                     </div>
                 </div>
 
+                <div class="hud-prompt-card" id="promptCard">
+                    <div class="hud-prompt-row">
+                        <input class="hud-prompt-input" id="intentPromptInput" type="text"
+                               value="Find alternate toll-free route with charging station"
+                               placeholder="Ask e.g. Find alternate toll-free route with charging station"
+                               aria-label="Natural language routing prompt">
+                        <button class="hud-prompt-btn" id="askIntentBtn" type="button">Ask Edge AI</button>
+                    </div>
+                    <div class="hud-prompt-chips">
+                        <button class="prompt-chip" type="button" data-prompt="Find alternate toll-free route with charging station">Toll-free charger</button>
+                        <button class="prompt-chip" type="button" data-prompt="Find fastest route to Kothrud">Fastest route</button>
+                        <button class="prompt-chip" type="button" data-prompt="Check battery range and reserve">Battery check</button>
+                    </div>
+                    <div class="hud-prompt-meta" id="intentMeta">Ready — submits to POST /api/intent (respects intents.json)</div>
+                </div>
+
                 <div class="route-canvas" id="mapContainer">
                     <canvas class="map-canvas" id="mapCanvas" aria-label="Interactive route map"></canvas>
                     <div class="map-badge offline" id="mapModeBadge">OFFLINE_EDGE — Using Cached Corridor GeoJSON</div>
@@ -67,6 +83,10 @@
                         <span class="map-stat-pill" id="mapDistStat">Dist: --</span>
                         <span class="map-stat-pill" id="mapEtaStat">ETA: --</span>
                         <span class="map-stat-pill" id="mapDelayStat">Delay: --</span>
+                    </div>
+                    <div class="map-legend" id="mapLegend">
+                        <span class="legend-row"><span class="legend-swatch primary"></span><span id="legendPrimary">Primary (Tolled)</span></span>
+                        <span class="legend-row"><span class="legend-swatch alternate" id="legendAltSwatch"></span><span id="legendAlt">Alternate (Toll-Free)</span></span>
                     </div>
                 </div>
 
@@ -171,6 +191,6 @@
         </main>
     </div>
 
-    <script src="script.js?v=neo3"></script>
+    <script src="script.js?v=neo5"></script>
 </body>
 </html>

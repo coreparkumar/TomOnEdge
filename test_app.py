@@ -83,11 +83,27 @@ def main() -> None:
             "origin_node": "HI",
             "intent": "find_route",
             "allow_toll": False,
-            "battery": {"soc_pct": 78, "energy_consumption_kwh_per_km": 0.2},
+            "battery": {"soc_pct": 78, "energy_consumption_kwh_per_km": 0.2, "connector_type": "CCS"},
         },
     ).json()
-    assert r_notoll["status"] == "failure"
-    assert r_notoll["reason"] == "no_toll_free_path"
+    assert r_notoll["status"] == "success"
+    assert r_notoll["route_nodes"] == ["HI", "IC1", "BP1", "IC2", "KA"]
+    assert r_notoll["distance_km"] == 15.4
+    assert r_notoll["estimated_kwh"] == 3.08
+    assert r_notoll["reserve_pct"] == 70.3
+
+    r_notoll_tight = client.post(
+        "/api/route",
+        json={
+            "origin_node": "HI",
+            "intent": "find_route",
+            "allow_toll": False,
+            "battery": {"soc_pct": 27, "energy_consumption_kwh_per_km": 0.2, "connector_type": "CCS"},
+        },
+    ).json()
+    assert r_notoll_tight["status"] == "failure"
+    assert r_notoll_tight["reason"] == "insufficient_battery_reserve"
+    assert r_notoll_tight["route_nodes"] == ["HI", "IC1", "BP1", "IC2", "KA"]
 
     # 4. Intent endpoint & configurable intents.json
     cfg_res = client.get("/api/intents/config")
@@ -103,8 +119,9 @@ def main() -> None:
         },
     ).json()
     assert intent_res["intent"] == "find_charger"
-    assert intent_res["status"] == "failure"
-    assert intent_res["reason"] == "no_toll_free_path"
+    assert intent_res["status"] == "success"
+    assert intent_res["route_nodes"] == ["HI", "IC1", "BP1", "IC2", "KA"]
+    assert intent_res["distance_km"] == 15.4
 
     # 5. Admin panels
     ks = client.get("/api/admin/kill-switch-state")

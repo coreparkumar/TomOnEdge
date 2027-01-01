@@ -145,6 +145,37 @@ def test_range_with_low_soc():
     assert low_range < full_range
 
 
+def test_toll_free_reroute_uses_bypass():
+    """P0: allow_toll=False deterministically reroutes through BP1 (15.4 km, no tolls)."""
+    g = make_synthetic_pune_fixture()
+    tolled = g.shortest_path("HI", "KA", allow_toll=True)
+    toll_free = g.shortest_path("HI", "KA", allow_toll=False)
+    assert tolled == ["HI", "IC1", "IC2", "KA"]
+    assert toll_free == ["HI", "IC1", "BP1", "IC2", "KA"]
+    assert g.path_distance_km(tolled) == 12.8
+    assert g.path_distance_km(toll_free) == 15.4
+    for i in range(len(toll_free) - 1):
+        assert g.edges[f"{toll_free[i]}->{toll_free[i+1]}"].toll is False
+
+
+def test_toll_free_bypass_rejected_when_reserve_too_low():
+    """P0: at 27% SOC, shorter tolled path passes (>=20%) while longer bypass fails (<20%)."""
+    g = make_synthetic_pune_fixture()
+    tolled = g.shortest_path("HI", "KA", allow_toll=True)
+    toll_free = g.shortest_path("HI", "KA", allow_toll=False)
+    assert g.check_path_feasibility(tolled, soc_pct=27.0) == (True, None)
+    assert g.check_path_feasibility(toll_free, soc_pct=27.0) == (False, "insufficient_battery_reserve")
+
+
+def test_unknown_restriction_fails_closed():
+    """P0: UNKNOWN edge restriction is never traversed by Dijkstra."""
+    g = SyntheticPuneGraph()
+    g.add_node("A", 18.5, 73.9)
+    g.add_node("B", 18.6, 74.0)
+    g.add_edge("A", "B", 2.0, restriction=RestrictionState.UNKNOWN, connector=ConnectorType.CCS)
+    assert g.shortest_path("A", "B") is None
+
+
 if __name__ == "__main__":
     # Run all tests and report
     import pytest

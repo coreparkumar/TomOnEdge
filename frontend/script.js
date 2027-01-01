@@ -46,9 +46,16 @@
         const mapDistStat = document.getElementById('mapDistStat');
         const mapEtaStat = document.getElementById('mapEtaStat');
         const mapDelayStat = document.getElementById('mapDelayStat');
+        const legendPrimary = document.getElementById('legendPrimary');
+        const legendAlt = document.getElementById('legendAlt');
+        const legendAltSwatch = document.getElementById('legendAltSwatch');
         const tbtSummary = document.getElementById('tbtSummary');
         const tbtList = document.getElementById('tbtList');
         const corridorBtns = Array.from(document.querySelectorAll('.corridor-pill'));
+        const intentPromptInput = document.getElementById('intentPromptInput');
+        const askIntentBtn = document.getElementById('askIntentBtn');
+        const intentMeta = document.getElementById('intentMeta');
+        const promptChips = Array.from(document.querySelectorAll('.prompt-chip'));
 
         let activeCorridor = 'pune-hinjewadi-to-kothrud';
         let onlineTilesEnabled = false;
@@ -57,6 +64,8 @@
         let centerLat = 18.549;
         let zoom = 12;
         let currentGeojson = null;
+        let selectedVariant = 'primary';
+        let alternateRejected = false;
         let dragging = false;
         let dragStart = null;
         const tileCache = new Map();
@@ -82,10 +91,12 @@
             for (const f of geojson.features) {
                 if (!f || !f.geometry) continue;
                 const { type, coordinates } = f.geometry;
+                const props = f.properties || {};
                 if (type === 'LineString' && Array.isArray(coordinates) && coordinates.length >= 2) {
-                    lines.push(coordinates);
+                    const variant = props.variant || (props.kind === 'route_alternate' ? 'alternate' : 'primary');
+                    lines.push({ coords: coordinates, variant, props });
                 } else if (type === 'Point' && Array.isArray(coordinates) && coordinates.length >= 2) {
-                    points.push({ coord: coordinates, props: f.properties || {} });
+                    points.push({ coord: coordinates, props });
                 }
             }
             return { lines, points };
@@ -94,7 +105,7 @@
         function fitBounds(geojson, fallbackCoords) {
             const { lines, points } = extractGeometry(geojson);
             const all = [];
-            lines.forEach((l) => l.forEach((c) => all.push(c)));
+            lines.forEach((l) => l.coords.forEach((c) => all.push(c)));
             points.forEach((p) => all.push(p.coord));
             if (all.length === 0 && fallbackCoords) {
                 all.push(fallbackCoords.origin, fallbackCoords.destination);
@@ -197,17 +208,36 @@
                 return;
             }
 
-            lines.forEach((coords) => {
+            const ordered = [...lines].sort((a, b) => {
+                const aSel = a.variant === selectedVariant ? 1 : 0;
+                const bSel = b.variant === selectedVariant ? 1 : 0;
+                return aSel - bSel;
+            });
+
+            ordered.forEach(({ coords, variant }) => {
+                const isAlt = variant === 'alternate';
+                const isSelected = variant === selectedVariant;
                 ctx.save();
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
-                ctx.shadowColor = 'rgba(34, 211, 238, 0.7)';
-                ctx.shadowBlur = 12;
-                const grad = ctx.createLinearGradient(0, 0, w, 0);
-                grad.addColorStop(0, '#22d3ee');
-                grad.addColorStop(1, '#6366f1');
-                ctx.strokeStyle = grad;
-                ctx.lineWidth = 4;
+                ctx.globalAlpha = isSelected ? 1.0 : 0.62;
+                if (isAlt) {
+                    const altColor = alternateRejected ? '#fb7185' : '#fbbf24';
+                    ctx.strokeStyle = altColor;
+                    ctx.shadowColor = alternateRejected ? 'rgba(251, 113, 133, 0.65)' : 'rgba(251, 191, 36, 0.65)';
+                    ctx.shadowBlur = isSelected ? 13 : 6;
+                    ctx.lineWidth = isSelected ? 4.5 : 3;
+                    ctx.setLineDash([10, 7]);
+                } else {
+                    const grad = ctx.createLinearGradient(0, 0, w, 0);
+                    grad.addColorStop(0, '#22d3ee');
+                    grad.addColorStop(1, '#6366f1');
+                    ctx.strokeStyle = grad;
+                    ctx.shadowColor = 'rgba(34, 211, 238, 0.72)';
+                    ctx.shadowBlur = isSelected ? 13 : 6;
+                    ctx.lineWidth = isSelected ? 4.5 : 2.8;
+                    ctx.setLineDash([]);
+                }
                 ctx.beginPath();
                 coords.forEach((c, idx) => {
                     const [px, py] = project(c);
@@ -220,8 +250,8 @@
 
             let firstPt = null, lastPt = null;
             if (lines.length > 0) {
-                firstPt = lines[0][0];
-                lastPt = lines[lines.length - 1][lines[lines.length - 1].length - 1];
+                firstPt = lines[0].coords[0];
+                lastPt = lines[0].coords[lines[0].coords.length - 1];
             }
 
             points.forEach(({ coord, props }) => {
@@ -230,24 +260,31 @@
                 const color =
                     kind === 'origin' ? '#34d399' :
                     kind === 'destination' ? '#fb7185' :
+                    kind === 'bypass' ? (alternateRejected ? '#fb7185' : '#fbbf24') :
                     kind === 'charger' ? '#22d3ee' : '#34d399';
-                ctx.fillStyle = color === '#fb7185' ? 'rgba(251, 113, 133, 0.22)' : 'rgba(52, 211, 153, 0.2)';
-                ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle =
+                    color === '#fb7185' ? 'rgba(251, 113, 133, 0.22)' :
+                    color === '#fbbf24' ? 'rgba(251, 191, 36, 0.22)' :
+                    'rgba(52, 211, 153, 0.2)';
+                ctx.beginPath(); ctx.arc(px, py, kind === 'bypass' ? 11 : 10, 0, Math.PI * 2); ctx.fill();
                 ctx.fillStyle = color;
                 ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
                 ctx.strokeStyle = '#090e1a'; ctx.lineWidth = 1.8; ctx.stroke();
 
-                const label = props.node_id || (kind === 'origin' ? 'Origin' : kind === 'destination' ? 'Dest' : '');
+                const label =
+                    kind === 'bypass' ? `${props.node_id || 'BP1'} (no toll)` :
+                    props.node_id || (kind === 'origin' ? 'Origin' : kind === 'destination' ? 'Dest' : '');
                 if (label) {
                     ctx.font = '700 10px Consolas, monospace';
                     const tw = ctx.measureText(label).width + 12;
+                    const yOff = kind === 'bypass' ? -28 : 10;
                     ctx.fillStyle = 'rgba(17, 25, 46, 0.92)';
-                    ctx.fillRect(px - tw / 2, py + 10, tw, 17);
-                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-                    ctx.strokeRect(px - tw / 2, py + 10, tw, 17);
-                    ctx.fillStyle = '#f1f5f9';
+                    ctx.fillRect(px - tw / 2, py + yOff, tw, 17);
+                    ctx.strokeStyle = kind === 'bypass' ? (alternateRejected ? 'rgba(251, 113, 133, 0.5)' : 'rgba(251, 191, 36, 0.55)') : 'rgba(148, 163, 184, 0.28)';
+                    ctx.strokeRect(px - tw / 2, py + yOff, tw, 17);
+                    ctx.fillStyle = kind === 'bypass' ? (alternateRejected ? '#fecdd3' : '#fde68a') : '#f1f5f9';
                     ctx.textAlign = 'center';
-                    ctx.fillText(label, px, py + 22);
+                    ctx.fillText(label, px, py + yOff + 12);
                 }
             });
 
@@ -295,17 +332,44 @@
             });
         }
 
+        function updateLegend(primaryLabel, altLabel, rejected) {
+            if (legendPrimary) legendPrimary.textContent = primaryLabel || 'Primary (Tolled)';
+            if (legendAlt) legendAlt.textContent = altLabel || 'Alternate (Toll-Free)';
+            if (legendAltSwatch) {
+                legendAltSwatch.className = 'legend-swatch ' + (rejected ? 'rejected' : 'alternate');
+            }
+        }
+
         async function loadCachedCorridor() {
             onlineTilesEnabled = false;
             tileUrlTemplate = null;
             try {
-                const resp = await fetch(`${API_BASE}/api/corridor/${activeCorridor}/cached`, { cache: 'no-store' });
-                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-                const data = await resp.json();
-                currentGeojson = data.geojson;
+                const [cmpResp, cacheResp] = await Promise.all([
+                    fetch(`${API_BASE}/api/corridor/${activeCorridor}/routes-comparison`, { cache: 'no-store' }),
+                    fetch(`${API_BASE}/api/corridor/${activeCorridor}/cached`, { cache: 'no-store' }),
+                ]);
+                const cmp = cmpResp.ok ? await cmpResp.json() : null;
+                const cached = cacheResp.ok ? await cacheResp.json() : null;
+
+                if (cmp && cmp.primary && cmp.alternate) {
+                    currentGeojson = cmp.geojson;
+                    setMapBadge(false, 'OFFLINE_EDGE — Primary + Toll-Free Alternate');
+                    updateLegend(
+                        `Original (${cmp.primary.distance_km} km · toll)`,
+                        `Alternate BP1 (${cmp.alternate.distance_km} km · free)`,
+                        alternateRejected
+                    );
+                    updateRouteSummary(cached?.summary || null, cached?.instructions || []);
+                    fitBounds(currentGeojson, cached?.default_coords);
+                    return;
+                }
+
+                if (!cached) throw new Error('no cached data');
+                currentGeojson = cached.geojson;
                 setMapBadge(false, 'OFFLINE_EDGE — Using Cached Corridor GeoJSON');
-                updateRouteSummary(data.summary, data.instructions);
-                fitBounds(currentGeojson, data.default_coords);
+                updateLegend('Primary Route', 'Alternate (none cached)', false);
+                updateRouteSummary(cached.summary, cached.instructions);
+                fitBounds(currentGeojson, cached.default_coords);
             } catch (err) {
                 console.warn('Cached GeoJSON load failed:', err);
                 currentGeojson = null;
@@ -340,6 +404,14 @@
                 }
                 const rt = await rtResp.json();
                 currentGeojson = rt.geojson;
+                const pKm = rt.summary?.distance_m ? (rt.summary.distance_m / 1000).toFixed(1) : '--';
+                const altSum = rt.geojson?.alternate_summary;
+                const aKm = altSum?.distance_m ? (altSum.distance_m / 1000).toFixed(1) : null;
+                updateLegend(
+                    `Primary (${pKm} km)`,
+                    aKm ? `Alternate (${aKm} km)` : 'Alternate (unavailable)',
+                    false
+                );
                 updateRouteSummary(rt.summary, rt.instructions);
                 fitBounds(currentGeojson, cfg.default_corridors?.[activeCorridor]);
             } catch (err) {
@@ -421,6 +493,8 @@
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const data = await resp.json();
                 const ok = data.status === 'success';
+                selectedVariant = allowToll ? 'primary' : 'alternate';
+                alternateRejected = !allowToll && !ok;
                 routeStatus.textContent = data.status.toUpperCase();
                 routeStatus.className = 'info-value ' + (ok ? 'status-ok' : 'status-fail');
                 routeNodes.textContent = data.route_nodes ? data.route_nodes.join(' → ') : 'none';
@@ -430,6 +504,10 @@
                 dataAge.textContent = data.data_age != null ? `${data.data_age} s` : '-';
                 routeReason.textContent = data.reason || 'none';
                 routeReason.className = 'info-value ' + (ok ? 'status-ok' : 'status-fail');
+                if (legendAltSwatch) {
+                    legendAltSwatch.className = 'legend-swatch ' + (alternateRejected ? 'rejected' : 'alternate');
+                }
+                drawMap();
                 if (!ok) {
                     showNotice(`Route rejected: ${data.reason}`, 'danger');
                 }
@@ -469,6 +547,92 @@
                 activeCorridor = btn.dataset.corridor;
                 corridorBtns.forEach((b) => b.classList.toggle('active', b === btn));
                 loadCorridorMap();
+            });
+        });
+
+        async function submitIntentPrompt() {
+            const text = intentPromptInput ? intentPromptInput.value.trim() : '';
+            if (!text) return;
+            const soc = Number(socInput ? socInput.value : 78);
+            if (askIntentBtn) {
+                askIntentBtn.disabled = true;
+                askIntentBtn.textContent = 'Parsing...';
+            }
+            if (intentMeta) intentMeta.textContent = 'Calling POST /api/intent...';
+
+            try {
+                const resp = await fetch(`${API_BASE}/api/intent`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text,
+                        origin_node: 'HI',
+                        destination_node: 'KA',
+                        vehicle_state: {
+                            soc_pct: soc,
+                            energy_consumption_kwh_per_km: 0.2,
+                            connector_type: 'CCS',
+                        },
+                    }),
+                });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                const ok = data.status === 'success';
+
+                const usedBypass = Array.isArray(data.route_nodes) && data.route_nodes.includes('BP1');
+                if (tollFreeToggle) tollFreeToggle.checked = usedBypass;
+                selectedVariant = usedBypass ? 'alternate' : 'primary';
+                alternateRejected = usedBypass && !ok;
+                if (legendAltSwatch) {
+                    legendAltSwatch.className = 'legend-swatch ' + (alternateRejected ? 'rejected' : 'alternate');
+                }
+                drawMap();
+
+                routeStatus.textContent = data.status.toUpperCase();
+                routeStatus.className = 'info-value ' + (ok ? 'status-ok' : 'status-fail');
+                routeNodes.textContent = data.route_nodes ? data.route_nodes.join(' → ') : 'none';
+                routeDistance.textContent = data.distance_km != null ? `${data.distance_km} km` : '-';
+                routeEnergy.textContent = data.estimated_kwh != null ? `${data.estimated_kwh} kWh` : '-';
+                reservePct.textContent = data.reserve_pct != null ? `${data.reserve_pct}%` : '-';
+                routeReason.textContent = data.reason || 'none';
+                routeReason.className = 'info-value ' + (ok ? 'status-ok' : 'status-fail');
+
+                if (intentMeta) {
+                    const ttft = data.timing?.ttft_ms ?? '--';
+                    const fbk = data.fallback_reason ? ` (${data.fallback_reason})` : '';
+                    intentMeta.textContent = `intent: ${data.intent} · mode: ${data.execution_mode}${fbk} · ${ttft} ms${usedBypass ? ' · rerouted via BP1 (toll-free)' : ''}`;
+                }
+                showNotice(
+                    ok
+                        ? `Intent "${data.intent}" → ${data.route_nodes.join(' → ')} (${data.distance_km} km)`
+                        : `Intent "${data.intent}" rejected: ${data.reason}`,
+                    ok ? 'info' : 'danger'
+                );
+            } catch (err) {
+                console.error('Intent request failed:', err);
+                if (intentMeta) intentMeta.textContent = 'Error calling POST /api/intent';
+                showNotice('Could not reach local backend /api/intent.', 'danger');
+            } finally {
+                if (askIntentBtn) {
+                    askIntentBtn.disabled = false;
+                    askIntentBtn.textContent = 'Ask Edge AI';
+                }
+            }
+        }
+
+        if (askIntentBtn) askIntentBtn.addEventListener('click', submitIntentPrompt);
+        if (intentPromptInput) {
+            intentPromptInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    submitIntentPrompt();
+                }
+            });
+        }
+        promptChips.forEach((chip) => {
+            chip.addEventListener('click', () => {
+                if (intentPromptInput) intentPromptInput.value = chip.dataset.prompt || '';
+                submitIntentPrompt();
             });
         });
 

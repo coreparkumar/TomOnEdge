@@ -994,7 +994,7 @@ async def online_route(corridor: str):
     url = (
         f"https://api.tomtom.com/routing/1/calculateRoute/"
         f"{o_lat},{o_lon}:{d_lat},{d_lon}/json"
-        f"?instructionsType=text&routeRepresentation=polyline&sectionType=traffic&key={api_key}"
+        f"?instructionsType=text&routeRepresentation=polyline&sectionType=traffic&maxAlternatives=1&key={api_key}"
     )
 
     try:
@@ -1057,6 +1057,7 @@ async def online_route(corridor: str):
                 "geometry": {"type": "LineString", "coordinates": line_coords},
                 "properties": {
                     "kind": "route_polyline",
+                    "variant": "primary",
                     "corridor": corridor,
                     **route_summary,
                     "source": "tomtom_routing_api",
@@ -1078,6 +1079,39 @@ async def online_route(corridor: str):
         ],
     }
 
+    # Append real road-following alternate route returned by TomTom (if available)
+    if len(routes) > 1:
+        alt_route = routes[1]
+        alt_summary_raw = alt_route.get("summary") or {}
+        alt_coords: List[List[float]] = []
+        for leg in alt_route.get("legs") or []:
+            for pt in leg.get("points") or []:
+                lat = pt.get("latitude")
+                lon = pt.get("longitude")
+                if lat is not None and lon is not None:
+                    alt_coords.append([round(float(lon), 6), round(float(lat), 6)])
+        if len(alt_coords) >= 2:
+            geojson["alternate_summary"] = {
+                "distance_m": int(alt_summary_raw.get("lengthInMeters", 0)),
+                "travel_time_s": int(alt_summary_raw.get("travelTimeInSeconds", 0)),
+                "traffic_delay_s": int(alt_summary_raw.get("trafficDelayInSeconds", 0)),
+            }
+            geojson["features"].append(
+                {
+                    "type": "Feature",
+                    "id": f"route:{corridor}:alt",
+                    "geometry": {"type": "LineString", "coordinates": alt_coords},
+                    "properties": {
+                        "kind": "route_alternate",
+                        "variant": "alternate",
+                        "corridor": corridor,
+                        **geojson["alternate_summary"],
+                        "source": "tomtom_routing_api",
+                        "timestamp": ts,
+                    },
+                }
+            )
+
     # Cache exact road-following GeoJSON locally for OFFLINE_EDGE fallback.
     cache_path = BASE_DIR / "trips" / corridor / "01_sync" / "cached_corridor.geojson"
     cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1091,6 +1125,90 @@ async def online_route(corridor: str):
         "summary": route_summary,
         "instructions": instructions,
         "geojson": geojson,
+    }
+
+
+@app.get("/api/corridor/{corridor}/routes-comparison")
+async def corridor_routes_comparison(corridor: str):
+    """Return both primary (tolled) and alternate (toll-free BP1) synthetic routes as GeoJSON."""
+    _require_corridor(corridor)
+    if corridor != "pune-hinjewadi-to-kothrud":
+        return {
+            "corridor": corridor,
+            "synthetic": True,
+            "primary": None,
+            "alternate": None,
+            "geojson": {"type": "FeatureCollection", "corridor": corridor, "features": []},
+        }
+
+    primary_nodes = graph.shortest_path("HI", "KA", allow_toll=True) or []
+    alt_nodes = graph.shortest_path("HI", "KA", allow_toll=False) or []
+
+    def _coords_for(nodes: List[str]) -> List[List[float]]:
+        return [[graph.nodes[n].lon, graph.nodes[n].lat] for n in nodes if n in graph.nodes]
+
+    p_dist = graph.path_distance_km(primary_nodes) or 0.0
+    a_dist = graph.path_distance_km(alt_nodes) or 0.0
+
+    features: List[Dict[str, Any]] = []
+    if len(primary_nodes) >= 2:
+        features.append(
+            {
+                "type": "Feature",
+                "id": "route:primary",
+                "geometry": {"type": "LineString", "coordinates": _coords_for(primary_nodes)},
+                "properties": {
+                    "kind": "route_polyline",
+                    "variant": "primary",
+                    "label": "Original (Tolled)",
+                    "distance_km": p_dist,
+                    "toll": True,
+                },
+            }
+        )
+    if len(alt_nodes) >= 2:
+        features.append(
+            {
+                "type": "Feature",
+                "id": "route:alternate",
+                "geometry": {"type": "LineString", "coordinates": _coords_for(alt_nodes)},
+                "properties": {
+                    "kind": "route_alternate",
+                    "variant": "alternate",
+                    "label": "Alternate (Toll-Free · BP1)",
+                    "distance_km": a_dist,
+                    "toll": False,
+                },
+            }
+        )
+    for node_id in sorted(set(primary_nodes) | set(alt_nodes)):
+        node = graph.nodes[node_id]
+        kind = (
+            "origin" if node_id == "HI"
+            else "destination" if node_id == "KA"
+            else "bypass" if node_id == "BP1"
+            else "node"
+        )
+        features.append(
+            {
+                "type": "Feature",
+                "id": f"node:{node_id}",
+                "geometry": {"type": "Point", "coordinates": [node.lon, node.lat]},
+                "properties": {"kind": kind, "node_id": node_id},
+            }
+        )
+
+    return {
+        "corridor": corridor,
+        "synthetic": True,
+        "primary": {"nodes": primary_nodes, "distance_km": p_dist, "toll": True},
+        "alternate": {"nodes": alt_nodes, "distance_km": a_dist, "toll": False},
+        "geojson": {
+            "type": "FeatureCollection",
+            "corridor": corridor,
+            "synthetic": True,
+            "features": features,
+        },
     }
 
 

@@ -284,11 +284,15 @@ def make_synthetic_pune_fixture() -> SyntheticPuneGraph:
 
     g.add_node("HI", 18.5742, 73.9168)  # Hinjewadi start
     g.add_node("IC1", 18.5600, 73.9400)  # Intermediate 1
+    g.add_node("BP1", 18.5540, 73.9590)  # Toll-free bypass junction (synthetic)
     g.add_node("IC2", 18.5450, 73.9550)  # Intermediate 2
     g.add_node("KA", 18.5200, 73.9800)  # Kothrud end
 
     g.add_edge("HI", "IC1", 4.5, toll=False, connector=ConnectorType.CCS)
     g.add_edge("IC1", "IC2", 3.2, toll=True, restriction=RestrictionState.TOLL_ONLY, connector=ConnectorType.CCS)
+    # Longer toll-free alternate around IC1->IC2 so allow_toll=False demonstrates real rerouting
+    g.add_edge("IC1", "BP1", 3.0, toll=False, restriction=RestrictionState.NONE, connector=ConnectorType.CCS)
+    g.add_edge("BP1", "IC2", 2.8, toll=False, restriction=RestrictionState.NONE, connector=ConnectorType.CCS)
     g.add_edge("IC2", "KA", 5.1, toll=False, connector=ConnectorType.CCS)
 
     g.add_charger("HI", ConnectorType.CCS, 50.0)
