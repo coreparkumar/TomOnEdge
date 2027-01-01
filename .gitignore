@@ -23,8 +23,10 @@ video/
 dashcam/
 footage/
 
+# Node / Electron
+node_modules/
+
 # ORBIS-Edge specific
-_shared/.gitignore 2>/dev/null
 orbis_edge_*.md
 Orbis-Edge\ PRD*.docx
 

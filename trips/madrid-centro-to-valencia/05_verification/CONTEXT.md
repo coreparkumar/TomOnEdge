@@ -1,10 +1,12 @@
-# 05_verification: `reroutes/` (from stage 04), `_tools/validate_delt...
+# 05_verification (ZERO NETWORK, P1)
 
-**What it reads (inputs):** `reroutes/` (from stage 04), `_tools/validate_delta.py`
+**Network entitlement:** Zero external egress.
 
-**What it does (process):** Verify edge decisions: run validate_delta.py on reroutes, check against consistency checks. Produce validation report.
+**What it reads (inputs):** Route/reroute outputs from `../04_edge_decision/` and `_shared/scripts/validate_delta.py`.
 
-**What it writes (outputs):** `validation_report.md`
+**What it does (process):** Validate graph topology, battery reserve, restrictions, schema, freshness, and delta byte budget (target `<= 500 B`). Produce validation report and record PASS/FAIL evidence in `../CATALOG.md`.
+
+**What it writes (outputs):** `validation_report.md`.
 
 ## Check
-Check that `validation_report.md` first line is `pass` or `fail: <why>`. If fail, stop pipeline.
+First line of `validation_report.md` must be `pass` or `fail: <why>`. If `fail`, stop pipeline.

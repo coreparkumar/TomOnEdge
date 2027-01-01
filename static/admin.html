@@ -1,0 +1,622 @@
+<!-- Orbis-Edge Lite Admin & Validation Dashboard -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orbis-Edge Lite - Admin Dashboard</title>
+    <style>
+        :root {
+            --bg:#0a0a0f;
+            --bg-secondary:#12121a;
+            --card:#1a1a24;
+            --border:#2a2a3a;
+            --muted:#666688;
+            --accent:#00ff88;
+            --accent-dim:#00cc6a;
+            --warning:#ffcc00;
+            --error:#ff5555;
+            --success:#00ff88;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            background: var(--bg);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 {
+            color: var(--accent);
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        h2 {
+            color: var(--muted);
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 5px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Kill-switch banner */
+        .kill-switch-banner {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-left: 5px solid var(--accent);
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mode-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.7rem;
+        }
+
+        .mode-online { background: #0a0f0a; color: #00ff88; }
+        .mode-offline { background: #2a1a0a; color: #ffcc00; }
+
+        /* Panel */
+        .panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .panel h3 {
+            color: var(--muted);
+            margin-bottom: 15px;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            background: var(--bg-secondary);
+            color: #e0e0e0;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn:hover { background: var(--border); }
+        .btn.primary { border-color: var(--accent); color: var(--accent); }
+        .btn.primary:hover { background: var(--accent); color: var(--bg); }
+        .btn.warning { border-color: var(--warning); color: var(--warning); }
+        .btn.danger { border-color: var(--error); color: var(--error); }
+        .btn-small { padding: 4px 8px; font-size: 0.7rem; }
+
+        /* Status badge */
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .badge-pass { background: #0f0; color: #0a0; }
+        .badge-fail { background: #f00; color: #f50; }
+        .badge-warn { background: #ff9900; color: #000; }
+        .badge-online { background: #0a0f0a; color: #00ff88; }
+        .badge-offline { background: #2a1a0a; color: #ffcc00; }
+
+        /* JSON view */
+        .json-view {
+            background: #0d0d14;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 15px;
+            overflow-x: auto;
+            margin-top: 10px;
+            font-family: "Courier New", monospace;
+            font-size: 0.8rem;
+            color: #999999;
+            white-space: pre-wrap;
+        }
+
+        /* Checklist items */
+        .checklist {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .check-item {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .check-item.pass { border-left: 3px solid var(--success); }
+        .check-item.fail { border-left: 3px solid var(--error); }
+        .check-item.warn { border-left: 3px solid var(--warning); }
+
+        .check-icon {
+            width: 20px;
+            text-align: center;
+        }
+
+        .check-icon.pass { color: var(--success); }
+        .check-icon.fail { color: var(--error); }
+        .check-icon.warn { color: var(--warning); }
+
+        .check-details { flex: 1; }
+        .check-detail-label { color: var(--muted); font-size: 0.75rem; }
+        .check-detail-value { color: #e0e0e0; }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .controls { flex-direction: column; }
+            .checklist { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Orbis-Edge Lite Admin Dashboard</h1>
+
+        <!-- Kill-Switch Banner -->
+        <div class="kill-switch-banner" id="killSwitchBanner">
+            <span>Mode: <span class="mode-badge mode-offline" id="modeBadge">OFFLINE_EDGE</span></span>
+            <span>Egress: <span class="badge badge-offline" id="egressBadge">0.0 KB</span></span>
+        </div>
+
+        <!-- Panel 1: System Status -->
+        <div class="panel" id="panelStatus">
+            <h3><span style="color: var(--accent);">#</span> System Status & Kill-Switch Header</h3>
+            <div class="controls">
+                <button class="btn primary" onclick="refreshKillSwitch()">Refresh State</button>
+                <button class="btn warning" onclick="toggleMode('ONLINE')">Switch to ONLINE</button>
+                <button class="btn danger" onclick="toggleMode('OFFLINE_EDGE')">Switch to OFFLINE_EDGE</button>
+            </div>
+            <div class="checklist" id="killSwitchChecks">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+
+        <!-- Panel 2: Health & Corridor Discovery -->
+        <div class="panel" id="panelHealth">
+            <h3><span style="color: var(--accent);">#</span> Health & Corridor Discovery</h3>
+            <div class="controls">
+                <button class="btn primary" onclick="runHealthCheck()">Run Health Check</button>
+            </div>
+            <div class="checklist" id="healthChecks">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+
+        <!-- Panel 3: Online Sync & Kill-Switch Matrix -->
+        <div class="panel" id="panelOnline">
+            <h3><span style="color: var(--accent);">#</span> Online Sync & Kill-Switch Enforcement</h3>
+            <div class="controls">
+                <button class="btn primary" onclick="runPingTomTom()">Ping TomTom API</button>
+                <button class="btn warning" onclick="runKillSwitchMatrix()">Run Kill-Switch Matrix</button>
+            </div>
+            <div class="checklist" id="onlineChecks">
+                <!-- Dynamically populated -->
+            </div>
+            <div class="json-view" id="pingDebug" style="display: none;"></div>
+        </div>
+
+        <!-- Panel 4: ICM Pipeline Validator -->
+        <div class="panel" id="panelICM">
+            <h3><span style="color: var(--accent);">#</span> Deterministic ICM Pipeline Validator</h3>
+            <div class="controls">
+                <button class="btn primary" onclick="runICMValidator()">Run All ICM Checks</button>
+            </div>
+            <div class="checklist" id="icmChecks">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+
+        <!-- Panel 5: Local Edge SLM -->
+        <div class="panel" id="panelSLM">
+            <h3><span style="color: var(--accent);">#</span> Local Edge SLM & Context Isolation</h3>
+            <div class="controls">
+                <button class="btn primary" onclick="testSLM()">Test SLM</button>
+            </div>
+            <div id="slmOutput" style="margin-top: 15px; max-height: 320px; overflow-y: auto; display: none;">
+                <h4>Output:</h4>
+                <div class="json-view" id="slmJson"></div>
+            </div>
+        </div>
+
+        <!-- Panel 6: Outbox & Reconnect Sync -->
+        <div class="panel" id="panelOutbox">
+            <h3><span style="color: var(--accent);">#</span> Outbox & Reconnect Sync</h3>
+            <div class="controls">
+                <button class="btn primary" onclick="runOutboxCheck()">Run Outbox Check</button>
+                <button class="btn secondary" onclick="exportReport()">Export Test Report (.md)</button>
+            </div>
+            <div class="checklist" id="outboxChecks">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+
+        <!-- Overall Summary -->
+        <div class="panel" style="margin-top: 20px;;">
+            <h3><span style="color: var(--accent);">#</span> Overall Summary</h3>
+            <div id="overallSummary" style="font-size: 1.2rem; font-weight: bold; color: var(--accent);">
+                Waiting for checks...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function esc(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;',
+            }[ch]));
+        }
+
+        // Current mode tracking
+        let currentMode = 'OFFLINE_EDGE';
+
+        // --- Kill-Switch Functions ---
+
+        async function refreshKillSwitch() {
+            try {
+                const resp = await fetch('/api/admin/kill-switch-state');
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                currentMode = data.mode;
+                const isOffline = data.mode === 'OFFLINE_EDGE';
+                const modeHeader = data.last_response_headers?.['X-Orbis-Mode'] ?? 'UNKNOWN';
+                const latencyHeader = data.last_response_headers?.['X-Orbis-Latency-Ms'] ?? 'n/a';
+                const modeMatch = modeHeader === data.mode;
+
+                document.getElementById('modeBadge').textContent = data.mode;
+                document.getElementById('modeBadge').className = 'mode-badge ' + (isOffline ? 'mode-offline' : 'mode-online');
+                document.getElementById('egressBadge').textContent = `${data.cloud_kb_transmitted_offline} KB`;
+
+                const checksDiv = document.getElementById('killSwitchChecks');
+                checksDiv.innerHTML = `
+                    <div class="check-item ${isOffline ? 'warn' : 'pass'}">
+                        <span class="check-icon ${isOffline ? 'warn' : 'pass'}"><span>${isOffline ? '●' : '✓'}</span></span>
+                        <div class="check-details">
+                            <div class="check-detail-label">Current Mode</div>
+                            <div class="check-detail-value">${esc(data.mode)} (${isOffline ? 'external egress blocked' : 'fixture-only online'})</div>
+                        </div>
+                    </div>
+                    <div class="check-item ${modeMatch ? 'pass' : 'fail'}">
+                        <span class="check-icon ${modeMatch ? 'pass' : 'fail'}"><span>${modeMatch ? '✓' : '✗'}</span></span>
+                        <div class="check-details">
+                            <div class="check-detail-label">X-Orbis-Mode Header</div>
+                            <div class="check-detail-value">${esc(modeHeader)} (${esc(latencyHeader)} ms)</div>
+                        </div>
+                    </div>
+                `;
+            } catch (err) {
+                console.error('Failed to refresh kill-switch:', err);
+                document.getElementById('overallSummary').textContent = 'Kill-switch check failed';
+            }
+        }
+
+        function toggleMode(mode) {
+            fetch('/api/admin/mode', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({mode: mode})
+            }).then(refreshKillSwitch);
+        }
+
+        // --- Health Check Functions ---
+
+        async function runHealthCheck() {
+            try {
+                const resp = await fetch('/api/admin/health-check', { method: 'POST' });
+                const data = await resp.json();
+                
+                const checksDiv = document.getElementById('healthChecks');
+                checksDiv.innerHTML = '';
+
+                data.results.forEach(r => {
+                    const item = document.createElement('div');
+                    item.className = `check-item ${r.pass ? 'pass' : 'fail'}`;
+                    item.innerHTML = `
+                        <span class="check-icon ${r.pass ? 'pass' : 'fail'}">
+                            <span>${r.pass ? '✓' : '✗'}</span>
+                        </span>
+                        <div class="check-details">
+                            <div class="check-detail-label">${r.name}</div>
+                            <div class="check-detail-value">${r.detail}</div>
+                        </div>
+                    `;
+                    checksDiv.appendChild(item);
+                });
+
+                document.getElementById('overallSummary').textContent = data.summary;
+            } catch (err) {
+                console.error('Health check failed:', err);
+                document.getElementById('overallSummary').textContent = 'Health check failed';
+            }
+        }
+
+        // --- Online Sync Functions ---
+
+        async function runPingTomTom() {
+            const debugDiv = document.getElementById('pingDebug');
+            try {
+                const resp = await fetch('/api/admin/ping-tomtom', { method: 'POST' });
+                let data = null;
+                try {
+                    data = await resp.json();
+                } catch {
+                    data = null;
+                }
+
+                // HTTP 503 with ok:true is an expected PASS when OFFLINE_EDGE kill-switch blocks egress.
+                const isExpectedBlock = resp.status === 503 && data && data.ok === true;
+                if (!resp.ok && !isExpectedBlock) {
+                    const detail = data?.detail || `HTTP ${resp.status}`;
+                    document.getElementById('onlineChecks').innerHTML = `
+                        <div class="check-item fail">
+                            <span class="check-icon fail"><span>✗</span></span>
+                            <div class="check-details">
+                                <div class="check-detail-label">HTTP ${esc(resp.status)}</div>
+                                <div class="check-detail-value">${esc(detail)}</div>
+                            </div>
+                        </div>`;
+                    document.getElementById('overallSummary').textContent = 'Ping TomTom HTTP error';
+                    if (debugDiv) debugDiv.style.display = 'none';
+                    return;
+                }
+
+                const ok = Boolean(data.pass ?? data.ok);
+                const mode = data.mode ?? 'UNKNOWN';
+                const status = data.http_status ?? data.status ?? resp.status;
+                const resultsCount = data.results_count ?? 0;
+
+                document.getElementById('onlineChecks').innerHTML = `
+                    <div class="check-item ${ok ? 'pass' : 'fail'}">
+                        <span class="check-icon ${ok ? 'pass' : 'fail'}"><span>${ok ? '✓' : '✗'}</span></span>
+                        <div class="check-details">
+                            <div class="check-detail-label">Ping TomTom API</div>
+                            <div class="check-detail-value">Mode: ${esc(mode)} | HTTP ${esc(status)}${isExpectedBlock ? ' — Blocked by kill-switch' : ''} | Results: ${esc(resultsCount)}</div>
+                        </div>
+                    </div>
+                `;
+
+                const summaryEl = document.getElementById('overallSummary');
+                summaryEl.innerHTML = `<span class="status-badge ${ok ? 'badge-pass' : 'badge-fail'}">${ok ? 'PASS' : 'FAIL'}</span> ${esc(data.detail || 'Check complete')}`;
+
+                if (debugDiv) {
+                    debugDiv.textContent = JSON.stringify(data, null, 2);
+                    debugDiv.style.display = 'block';
+                }
+            } catch (err) {
+                console.error('Ping TomTom failed:', err);
+                document.getElementById('onlineChecks').innerHTML = '<div class="check-item fail"><span class="check-icon fail"><span>✗</span></span><div class="check-details"><div class="check-detail-label">Error</div><div class="check-detail-value">Request failed</div></div></div>';
+                document.getElementById('overallSummary').textContent = 'Ping TomTom failed';
+                if (debugDiv) debugDiv.style.display = 'none';
+            }
+        }
+
+        async function runKillSwitchMatrix() {
+            try {
+                const resp = await fetch('/api/admin/run-kill-switch-matrix', { method: 'POST' });
+                const data = await resp.json();
+                
+                const checksDiv = document.getElementById('onlineChecks');
+                checksDiv.innerHTML = '';
+
+                data.kill_switch_log.forEach(([step, result, status]) => {
+                    const item = document.createElement('div');
+                    item.className = `check-item ${status.includes('PASS') ? 'pass' : 'fail'}`;
+                    item.innerHTML = `
+                        <span class="check-icon ${status.includes('PASS') ? 'pass' : 'fail'}">
+                            <span>${status.includes('PASS') ? '✓' : '✗'}</span>
+                        </span>
+                        <div class="check-details">
+                            <div class="check-detail-label">${step}</div>
+                            <div class="check-detail-value">${status}</div>
+                        </div>
+                    `;
+                    checksDiv.appendChild(item);
+                });
+
+                // Add summary card
+                const allPassed = data.kill_switch_log.every(([, , status]) => String(status).startsWith('PASS'));
+                const fileItem = document.createElement('div');
+                fileItem.className = `check-item ${allPassed ? 'pass' : 'fail'}`;
+                fileItem.innerHTML = `
+                    <span class="check-icon ${allPassed ? 'pass' : 'fail'}"><span>${allPassed ? '✓' : '✗'}</span></span>
+                    <div class="check-details">
+                        <div class="check-detail-label">Matrix Result (restored ${esc(data.final_mode)})</div>
+                        <div class="check-detail-value">${esc(data.summary)}</div>
+                    </div>
+                `;
+                checksDiv.appendChild(fileItem);
+
+                document.getElementById('overallSummary').textContent = data.summary;
+            } catch (err) {
+                console.error('Kill-switch matrix failed:', err);
+                document.getElementById('onlineChecks').innerHTML = '<div class="check-item fail"><span class="check-icon fail"><span>✗</span></span><div class="check-details"><div class="check-detail-label">Error</div><div class="check-detail-value">Request failed</div></div>';
+                document.getElementById('overallSummary').textContent = 'Kill-switch matrix failed';
+            }
+        }
+
+        // --- ICM Validator Functions ---
+
+        async function runICMValidator() {
+            try {
+                const resp = await fetch('/api/admin/validate-icm', { method: 'POST' });
+                const data = await resp.json();
+                
+                const checksDiv = document.getElementById('icmChecks');
+                checksDiv.innerHTML = '';
+
+                data.results.forEach(r => {
+                    const item = document.createElement('div');
+                    item.className = `check-item ${r.pass ? 'pass' : 'fail'}`;
+                    item.innerHTML = `
+                        <span class="check-icon ${r.pass ? 'pass' : 'fail'}">
+                            <span>${r.pass ? '✓' : '✗'}</span>
+                        </span>
+                        <div class="check-details">
+                            <div class="check-detail-label">${r.check}</div>
+                            <div class="check-detail-value">${r.detail}</div>
+                        </div>
+                    `;
+                    checksDiv.appendChild(item);
+                });
+
+                document.getElementById('overallSummary').textContent = data.summary;
+            } catch (err) {
+                console.error('ICM validator failed:', err);
+                document.getElementById('icmChecks').innerHTML = '<div class="check-item fail"><span class="check-icon fail"><span>✗</span></span><div class="check-details"><div class="check-detail-label">Error</div><div class="check-detail-value">Request failed</div></div>';
+                document.getElementById('overallSummary').textContent = 'ICM validator failed';
+            }
+        }
+
+        // --- SLM Test Functions ---
+
+        async function testSLM() {
+            try {
+                const resp = await fetch('/api/admin/test-slm', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        prompt: 'Battery is at 24% and I\'m entering a tunnel—find the nearest toll-free fast charger.'
+                    })
+                });
+                const data = await resp.json();
+
+                // Populate output
+                const slmOutput = document.getElementById('slmOutput');
+                const slmJson = document.getElementById('slmJson');
+                
+                slmJson.textContent = JSON.stringify(data.parsed_output, null, 2);
+                slmOutput.style.display = 'block';
+
+                // Update status badges
+                const ttftClass = data.latency_status === 'PASS' ? 'badge-pass' : 'badge-warn';
+                const isoClass = data.context_isolation.pass ? 'badge-pass' : 'badge-fail';
+                document.getElementById('overallSummary').innerHTML = `
+                    Mode: ${esc(data.execution_mode)}
+                    | TTFT: <span class="status-badge ${ttftClass}">${esc(data.ttft_ms)} ms</span>
+                    | Context Isolation: <span class="status-badge ${isoClass}">${data.context_isolation.pass ? 'PASS' : 'FAIL'}</span>
+                    | Ollama: ${data.ollama_reachable ? 'reachable' : 'offline'}
+                `;
+
+                // Show Ollama reachability
+                const ollamaStatus = data.ollama_reachable ? 'Ollama reachable' : 'Ollama NOT reachable';
+                console.log(ollamaStatus);
+            } catch (err) {
+                console.error('SLM test failed:', err);
+                document.getElementById('overallSummary').textContent = 'SLM test failed';
+                document.getElementById('slmOutput').style.display = 'none';
+            }
+        }
+
+        // --- Outbox Functions ---
+
+        async function runOutboxCheck() {
+            try {
+                const resp = await fetch('/api/admin/outbox-check', { method: 'POST' });
+                const data = await resp.json();
+                
+                const checksDiv = document.getElementById('outboxChecks');
+                checksDiv.innerHTML = '';
+
+                data.results.forEach(r => {
+                    const item = document.createElement('div');
+                    item.className = `check-item ${r.pass ? 'pass' : 'fail'}`;
+                    let filesHtml = '';
+                    if (r.files && r.files.length > 0) {
+                        filesHtml = r.files.map(f => `
+                            <div style="font-size: 0.7rem; margin-top: 4px;">
+                                <span>${f.filename}: <span style="color: var(--muted);">${f.byte_size} bytes</span></span>
+                            </div>`
+                        ).join('');
+                    }
+                    item.innerHTML = `
+                        <span class="check-icon ${r.pass ? 'pass' : 'fail'}">
+                            <span>${r.pass ? '✓' : '✗'}</span>
+                        </span>
+                        <div class="check-details">
+                            <div class="check-detail-label">${r.check}</div>
+                            <div class="check-detail-value">${r.detail}</div>
+                        </div>
+                    `;
+                    if (filesHtml) item.innerHTML += `<div style="margin-top: 8px;">${filesHtml}</div>`;
+                    checksDiv.appendChild(item);
+                });
+
+                document.getElementById('overallSummary').textContent = data.summary;
+            } catch (err) {
+                console.error('Outbox check failed:', err);
+                document.getElementById('overallSummary').textContent = 'Outbox check failed';
+            }
+        }
+
+        function exportReport() {
+            try {
+                fetch('/api/admin/export-report')
+                    .then(r => r.json())
+                    .then(data => {
+                        const blob = new Blob([data.report_md], {type: 'text/markdown'});
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = data.filename;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                        alert('Report exported: ' + data.filename);
+                    });
+            } catch (err) {
+                console.error('Export report failed:', err);
+                alert('Failed to export report');
+            }
+        }
+
+        // Initial load
+        refreshKillSwitch();
+        runHealthCheck();
+    </script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 
 ## Success Criteria (Exit Gates)
 - [ ] **Airplane Mode Proof:** `OFFLINE_EDGE` kill-switch locks outbound network traffic to `0.0 KB/s` with zero UI crashes.
-- [ ] **Latency SLA:** Local Ollama SLM (`qwen2.5:3b`) achieves `<200 ms` Time-to-First-Token (TTFT) for EV reroute intent parsing.
+- [ ] **Latency SLA:** Local Ollama SLM (`qwen2.5:7b`) achieves `<200 ms` Time-to-First-Token (TTFT) for EV reroute intent parsing.
 - [ ] **Hardware Budget:** Total footprint stays under `3.0 GB VRAM` and `4.0 GB System RAM`.
 - [ ] **Bandwidth Reduction:** Hazard delta packets validated under `250 bytes` (`>99.0%` reduction vs. video upload).
 - [ ] **Demo Readiness:** Clean GitHub repo + 2-minute recorded demo video + Madrid LinkedIn outreach ready.
@@ -29,7 +29,7 @@
 - [ ] **Verification:** Confirm full offline read of cached Madrid POIs in `<100 ms` with no internet connection.
 
 ### Day 3: Local Edge SLM Integration (`04_edge_decision` + `05_verification`)
-- [ ] Pull and configure quantized `qwen2.5:3b` (and benchmark against `phi-3.5`) in local Ollama.
+- [ ] Pull and configure quantized `qwen2.5:7b` in local Ollama.
 - [ ] Author `04_edge_decision/STAGE.md` with strict zero-network rules and compact JSON output schema for EV rerouting.
 - [ ] Wire FastAPI endpoint `/api/edge/reroute` to run the **Fast Loop**: read `ev_battery_spec.md` + `cached_corridor.geojson`, parse natural-language driver query, select nearest toll-free fast charger within battery reserve, and write verification report.
 - [ ] **Verification:** Benchmark TTFT on RTX 4050 (target `<200 ms`) and confirm VRAM `<3.0 GB`.

@@ -7,7 +7,7 @@ Status: **planned MVP**. No performance, GDPR, or production-safety claims have 
 A simulated Pune EV trip starts online, caches a licensed/fixture corridor, then switches to `OFFLINE_EDGE`. A local Qwen2.5 3B intent parser interprets a charging request; a deterministic graph router checks reachability, toll preference, connector type and 20% battery reserve. MapLibre displays a simulation-only route. Future work adds hazard delta sync and a Madrid corridor.
 
 ## Stack
-Python 3.11+, FastAPI, SQLite, Ollama (`qwen2.5:3b`), NetworkX (initial prototype), MapLibre GL, pytest. Optional TomTom developer APIs and MCP when verified. Target Windows laptop: Ryzen 7 7445HS, 16 GB RAM, RTX 4050 6 GB VRAM.
+Python 3.11+, FastAPI, SQLite, Ollama (`qwen2.5:7b`), NetworkX (initial prototype), MapLibre GL, pytest. Optional TomTom developer APIs and MCP when verified. Target Windows laptop: Ryzen 7 7445HS, 16 GB RAM, RTX 4050 6 GB VRAM.
 
 ## Repository map
 ```text
@@ -33,7 +33,7 @@ benchmarks/                  # actual measurements only
 1. Install Python 3.11+, Node.js LTS, Git, and Ollama. Confirm local versions.
 2. Copy `.env.example` to `.env`; add a TomTom key only if using approved live APIs. Never commit it.
 3. `python -m venv .venv` then activate `.venv` in your terminal.
-4. `pip install -r requirements.txt`; `ollama pull qwen2.5:3b`.
+4. `pip install -r requirements.txt`; `ollama pull qwen2.5:7b`.
 5. `pytest -q`; start backend with `uvicorn backend.main:app --reload`.
 6. In `frontend/`, run `npm install` and `npm run dev` once package scripts exist.
 7. Start in synthetic fixture mode. Switch offline and run five requests; record egress independently of UI.

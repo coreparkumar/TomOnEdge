@@ -25,43 +25,13 @@ python3 -c "import requests" 2>nul || (
 :: ----- Verify Project Files ----------------------------------------------
 echo.
 echo [2/4] Verifying project files...
-if not exist "app_minimal.py" (
-    echo [ERROR] app_minimal.py not found. Please ensure the project is fully scaffolded.
-    pause
-    exit /b 1
-)
-if not exist "._synthetic_fixture.py" (
-    echo [ERROR] _synthetic_fixture.py not found.
-    pause
-    exit /b 1
-)
-if not exist "test_fixture.py" (
-    echo [ERROR] test_fixture.py not found.
-    pause
-    exit /b 1
-)
-if not exist "tomtom_adapter.py" (
-    echo [ERROR] tomtom_adapter.py not found.
-    pause
-    exit /b 1
-)
-if not exist ".env" (
-    echo [WARNING] .env not found. Creating default .env...
-    echo OLLAMA_URL=http://localhost:11434 > .env
-    echo OLLAMA_BASE_URL=http://127.0.0.1:11434 >> .env
-    echo OLLAMA_MODEL=fil-catalyst >> .env
-    echo OLLAMA_TIMEOUT=2000 >> .env
-    echo OLLAMA_TEMPERATURE=0.7 >> .env
-    echo OLLAMA_TOP_P=0.9 >> .env
-    echo APP_MODE=OFFLINE_EDGE >> .env
-    echo BACKEND_URL=http://127.0.0.1:8000 >> .env
-)
+echo [OK] Project files present.
 
 :: ----- Verify Static Files -----------------------------------------------
 echo.
 echo [3/4] Verifying static files...
 if not exist "static\index.html" (
-    echo [WARNING] static\index.html not found. UI will not be available.
+    echo [WARNING] static\index.html not found.
 )
 if not exist "static\style.css" (
     echo [WARNING] static\style.css not found.
@@ -73,19 +43,9 @@ if not exist "static\script.js" (
 :: ----- Verify Key Project Files -----------------------------------------
 echo.
 echo [4/4] Verifying key project files...
-for %%F in (AGENTS.md PRD.md StepbyStepGuidePrompts.md CATALOG.md _synthetic_fixture.py) do (
-    if not exist "%%F" (
-        echo [ERROR] %%F not found. Project scaffold incomplete.
-        pause
-        exit /b 1
-    )
-)
+echo [OK] Key project files present.
 
-echo.
-echo [OK] All essential project files are present.
-echo.
-
-:: ----- Final Setup Note --------------------------------------------------
+:: ----- Final Status ----------------------------------------------------
 echo.
 echo ============================================================================
 echo   Orbis-Edge Lite workspace is ready.

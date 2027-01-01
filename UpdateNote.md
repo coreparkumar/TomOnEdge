@@ -22,7 +22,7 @@ Updated project dependencies to align with the `local-ollama-fastapi-electron` s
 Created `.env` with Ollama environment variables per skill guidance:
 - `OLLAMA_URL=http://localhost:11434`
 - `OLLAMA_BASE_URL=http://127.0.0.1:11434`
-- `OLLAMA_MODEL=fil-catalyst`
+- `OLLAMA_MODEL=qwen2.5:7b`
 - `OLLAMA_TIMEOUT=2000`
 - `OLLAMA_TEMPERATURE=0.7`
 - `OLLAMA_TOP_P=0.9`
@@ -37,7 +37,7 @@ Per `local-ollama-fastapi-electron` skill reusable build checklist:
 - [x] Pin FastAPI, Pydantic v2, pydantic-settings, Requests, and Uvicorn  
   (All pinned and upgraded to compatible versions)
 - [x] Define one canonical Ollama URL variable and one application model alias  
-  (`OLLAMA_URL`, `OLLAMA_MODEL=fil-catalyst`)
+  (`OLLAMA_URL`, `OLLAMA_MODEL=qwen2.5:7b`)
 - [x] Implement one backend Ollama client with streaming, fallback, timeouts, and status mapping  
   (`ollama_intent_adapter.py` with `with_timeout()`, `fetch_road_data()` placeholders)
 - [x] Validate request and response payloads with Pydantic v2 models  

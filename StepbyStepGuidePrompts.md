@@ -18,7 +18,7 @@ Use with OpenCode or another coding agent in VS Code. Run **one prompt at a time
 **Gate:** tests for reachable, disconnected, toll-only, low battery, unknown consumption and wrong connector pass.
 
 ## Prompt 4: Offline intent parser
-> Add an Ollama adapter for qwen2.5:3b with strict JSON schema, allowlisted intents, timeouts, output validation and deterministic fallback form. The model must never generate route geometry or override the validator. Measure TTFT separately from total time. STOP.
+> Add an Ollama adapter for qwen2.5:7b with strict JSON schema, allowlisted intents, timeouts, output validation and deterministic fallback form. The model must never generate route geometry or override the validator. Measure TTFT separately from total time. STOP.
 **Gate:** invalid output and timeout tests pass without unsafe routes.
 
 ## Prompt 5: UI and network mode

@@ -1,6 +1,6 @@
 {
   "battery_soc_pct": 24,
-  "connector_type": "CCS2",
+  "connector_type": "CCS",
   "min_reserve_pct": 20,
   "speed_kmh": 0,
   "heading_deg": 0

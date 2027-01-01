@@ -197,7 +197,7 @@ for %%C in (pune-hinjewadi-to-kothrud madrid-centro-to-valencia) do (
         > "!TRIP!\04_edge_decision\STAGE.md" (
             echo # Stage 04: Offline Edge Decision ^(Fast Loop^)
             echo **Network Entitlement:** ZERO NETWORK ^(Enforced by Kill-Switch^)
-            echo **Model:** Local Ollama SLM ^(`qwen2.5:3b` or `phi-3.5`^)
+            echo **Model:** Local Ollama SLM `qwen2.5:7b`
             echo **SLA:** ^< 200 ms TTFT
             echo **Output:** `reroutes/trip_ev_reroute.md`
         )

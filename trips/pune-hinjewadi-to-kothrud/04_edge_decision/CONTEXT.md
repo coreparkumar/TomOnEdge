@@ -1,10 +1,12 @@
-# 04_edge_decision: `clean_deltas/` (from stage 03), local SLM (Ollama...
+# 04_edge_decision (ZERO NETWORK)
 
-**What it reads (inputs):** `clean_deltas/` (from stage 03), local SLM (Ollama qwen2.5:3b or phi-3.5)
+**Network entitlement:** Zero external egress (`localhost` Ollama allowed; `_shared/device_map.json` excluded from prompts).
 
-**What it does (process):** Offline edge decision: ingest sanitized deltas, run local SLM for intent prediction, generate reroutes. SLA: < 200 ms TTFT. Zero network access.
+**What it reads (inputs):** P0: `_synthetic_fixture.py` and `../../00_vehicle_context/` (plus optional local Ollama `OLLAMA_MODEL`, default `qwen2.5:7b` for intent extraction only). P1 adds `../03_sanitization/clean_deltas/`.
 
-**What it writes (outputs):** `reroutes/trip_ev_reroute.md`
+**What it does (process):** Parse constrained intent (with deterministic fallback) and compute deterministic EV route candidates via `app.py::_evaluate_route()` enforcing 20% minimum reserve, connector match, toll preference, and restriction checks.
+
+**What it writes (outputs):** Route candidate JSON via `/api/intent` and `/api/route` (and optional P1 reroute artifact under `reroutes/`).
 
 ## Check
-Check that reroute output passes fast-loop validation. Verify < 200ms TTFT. Confirm zero external network access.
+Confirm deterministic validation cannot be bypassed, all guidance is marked `simulation_only: true`, unknown/stale data fails closed, and zero external egress occurs.

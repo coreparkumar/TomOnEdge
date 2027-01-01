@@ -8,11 +8,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 from _synthetic_fixture import (
     make_synthetic_pune_fixture,
     SyntheticPuneGraph,
-    Node,
-    Edge,
     ConnectorType,
     RestrictionState,
-    make_synthetic_pune_fixture,
 )
 
 
@@ -24,7 +21,7 @@ def test_fixture_is_synthetic():
 
 
 def test_graph_has_required_nodes():
-    """P0: fixture must have HI, IC1, IC2, K0 nodes for the corridor."""
+    """P0: fixture must have HI, IC1, IC2, KA nodes for the corridor."""
     g = make_synthetic_pune_fixture()
     required = {"HI", "IC1", "IC2", "KA"}
     assert required.issubset(g.nodes.keys()), f"Missing nodes: {required - g.nodes.keys()}"

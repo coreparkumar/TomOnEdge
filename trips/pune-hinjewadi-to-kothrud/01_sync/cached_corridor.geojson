@@ -1,1 +1,234 @@
-{"type": "FeatureCollection", "corridor": "pune-hinjewadi-to-kothrud", "features": []}
+{
+  "type": "FeatureCollection",
+  "corridor": "pune-hinjewadi-to-kothrud",
+  "synthetic": true,
+  "fixture_version": "P0-synthetic-v1",
+  "license_decision": "synthetic_only",
+  "retention_rule": "session",
+  "generated_utc": "2027-01-01T03:30:53Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "node:HI",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          73.9168,
+          18.5742
+        ]
+      },
+      "properties": {
+        "kind": "node",
+        "node_id": "HI",
+        "synthetic": true,
+        "source": "synthetic_fixture",
+        "license_decision": "synthetic_only",
+        "retention_rule": "session",
+        "timestamp": "2027-01-01T03:30:53Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node:IC1",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          73.94,
+          18.56
+        ]
+      },
+      "properties": {
+        "kind": "node",
+        "node_id": "IC1",
+        "synthetic": true,
+        "source": "synthetic_fixture",
+        "license_decision": "synthetic_only",
+        "retention_rule": "session",
+        "timestamp": "2027-01-01T03:30:53Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node:IC2",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          73.955,
+          18.545
+        ]
+      },
+      "properties": {
+        "kind": "node",
+        "node_id": "IC2",
+        "synthetic": true,
+        "source": "synthetic_fixture",
+        "license_decision": "synthetic_only",
+        "retention_rule": "session",
+        "timestamp": "2027-01-01T03:30:53Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node:KA",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          73.98,
+          18.52
+        ]
+      },
+      "properties": {
+        "kind": "node",
+        "node_id": "KA",
+        "synthetic": true,
+        "source": "synthetic_fixture",
+        "license_decision": "synthetic_only",
+        "retention_rule": "session",
+        "timestamp": "2027-01-01T03:30:53Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge:HI->IC1",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.9168,
+            18.5742
+          ],
+          [
+            73.94,
+            18.56
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "road_segment",
+        "edge_id": "HI->IC1",
+        "source_node": "HI",
+        "target_node": "IC1",
+        "distance_km": 4.5,
+        "cost_time_s": 270.0,
+        "toll": false,
+        "restriction": "NONE",
+        "connector": "CCS",
+        "synthetic": true,
+        "source": "synthetic_fixture",
+        "license_decision": "synthetic_only",
+        "retention_rule": "session",
+        "timestamp": "2027-01-01T03:30:53Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge:IC1->IC2",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.94,
+            18.56
+          ],
+          [
+            73.955,
+            18.545
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "road_segment",
+        "edge_id": "IC1->IC2",
+        "source_node": "IC1",
+        "target_node": "IC2",
+        "distance_km": 3.2,
+        "cost_time_s": 192.0,
+        "toll": true,
+        "restriction": "TOLL_ONLY",
+        "connector": "CCS",
+        "synthetic": true,
+        "source": "synthetic_fixture",
+        "license_decision": "synthetic_only",
+        "retention_rule": "session",
+        "timestamp": "2027-01-01T03:30:53Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge:IC2->KA",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.955,
+            18.545
+          ],
+          [
+            73.98,
+            18.52
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "road_segment",
+        "edge_id": "IC2->KA",
+        "source_node": "IC2",
+        "target_node": "KA",
+        "distance_km": 5.1,
+        "cost_time_s": 306.0,
+        "toll": false,
+        "restriction": "NONE",
+        "connector": "CCS",
+        "synthetic": true,
+        "source": "synthetic_fixture",
+        "license_decision": "synthetic_only",
+        "retention_rule": "session",
+        "timestamp": "2027-01-01T03:30:53Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "charger:HI",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          73.9168,
+          18.5742
+        ]
+      },
+      "properties": {
+        "kind": "charger",
+        "node_id": "HI",
+        "connector": "CCS",
+        "max_kw": 50.0,
+        "synthetic": true,
+        "source": "synthetic_fixture",
+        "license_decision": "synthetic_only",
+        "retention_rule": "session",
+        "timestamp": "2027-01-01T03:30:53Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "charger:KA",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          73.98,
+          18.52
+        ]
+      },
+      "properties": {
+        "kind": "charger",
+        "node_id": "KA",
+        "connector": "CCS",
+        "max_kw": 30.0,
+        "synthetic": true,
+        "source": "synthetic_fixture",
+        "license_decision": "synthetic_only",
+        "retention_rule": "session",
+        "timestamp": "2027-01-01T03:30:53Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orbis-Edge Lite - Offline EV Navigation</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Orbis-Edge Lite</h1>
+
+            <nav class="nav-bar" aria-label="Main navigation">
+                <ul class="nav-links">
+                    <li><a href="http://127.0.0.1:8000/" class="nav-link active" title="HUD / Home">HUD</a></li>
+                    <li>
+                        <a href="http://127.0.0.1:8000/admin" class="nav-link" title="Admin & Validator">
+                            <span class="nav-dot" id="adminDot"></span>
+                            Admin
+                        </a>
+                    </li>
+                    <li><a href="http://127.0.0.1:8000/api/health" class="nav-link" title="Health Check (JSON)">Health</a></li>
+                    <li><a href="http://127.0.0.1:8000/docs" class="nav-link" title="API Docs (Swagger UI)">Docs</a></li>
+                    <li><a href="http://127.0.0.1:8000/redoc" class="nav-link" title="ReDoc API reference">ReDoc</a></li>
+                </ul>
+            </nav>
+
+            <div class="status-bar" id="statusBar">
+                <span class="status-text" id="statusText">OFFLINE_EDGE</span>
+                <span class="status-dot offline" id="modeDot"></span>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="route-area" id="routeArea">
+                <div class="route-label">
+                    <span class="offline-label">SIMULATED ROUTE — NOT FOR DRIVING</span>
+                </div>
+                <svg class="route-svg" viewBox="0 0 800 200" aria-label="Local schematic route diagram">
+                    <polyline class="route-polyline" id="routePolyline" points="" stroke="#0066ff" stroke-width="4" fill="none"/>
+                    <g id="routeMarkers"></g>
+                </svg>
+                <div class="route-info" id="routeInfo">
+                    <div class="info-row">
+                        <span class="info-label">Status:</span>
+                        <span class="info-value" id="routeStatus">loading...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Route:</span>
+                        <span class="info-value" id="routeNodes">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Distance:</span>
+                        <span class="info-value" id="routeDistance">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Est. Energy:</span>
+                        <span class="info-value" id="routeEnergy">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Reserve:</span>
+                        <span class="info-value" id="reservePct">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Data Age:</span>
+                        <span class="info-value" id="dataAge">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Reason:</span>
+                        <span class="info-value" id="routeReason">none</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charger-info" id="chargerInfo">
+                <h3>Charging Stations (Synthetic)</h3>
+                <div class="charger-list">
+                    <div class="charger-item" id="chargerHI">
+                        <span>Hinjewadi (HI)</span>
+                        <span class="connector">CCS</span>
+                        <span class="power">50 kW</span>
+                    </div>
+                    <div class="charger-item" id="chargerKA">
+                        <span>Kothrud (KA)</span>
+                        <span class="connector">CCS</span>
+                        <span class="power">30 kW</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="vehicle-state" id="vehicleState">
+                <div class="state-row">
+                    <label class="state-label" for="socInput">Battery SOC (%):</label>
+                    <input class="state-value" id="socInput" type="number" min="0" max="100" value="78" style="width: 72px;">
+                </div>
+                <div class="state-row">
+                    <span class="state-label">Consumption:</span>
+                    <span class="state-value" id="consumption">0.2 kWh/km</span>
+                </div>
+                <div class="state-row">
+                    <span class="state-label">Connector:</span>
+                    <span class="state-value" id="connectorType">CCS</span>
+                </div>
+                <div class="state-row">
+                    <label class="state-label" for="tollFreeToggle">Toll-free only:</label>
+                    <input id="tollFreeToggle" type="checkbox">
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <div class="controls">
+                <button class="mode-btn" id="modeOnline" type="button">ONLINE</button>
+                <button class="mode-btn active" id="modeOffline" type="button">OFFLINE_EDGE</button>
+            </div>
+            <button class="refresh-btn" id="refreshBtn" type="button" title="Recalculate route">Recalculate</button>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

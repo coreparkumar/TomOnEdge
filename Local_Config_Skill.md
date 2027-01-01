@@ -58,7 +58,7 @@ Use environment variables rather than hard-coding the server or model:
 ```text
 OLLAMA_URL=http://localhost:11434
 OLLAMA_BASE_URL=http://127.0.0.1:11434
-OLLAMA_MODEL=fil-catalyst
+OLLAMA_MODEL=qwen2.5:7b
 OLLAMA_TIMEOUT=2000
 OLLAMA_TEMPERATURE=0.7
 OLLAMA_TOP_P=0.9
@@ -83,7 +83,7 @@ The JSON body is equivalent to:
 
 ```json
 {
-  "model": "fil-catalyst",
+  "model": "qwen2.5:7b",
   "prompt": "...",
   "system": "...",
   "stream": true,
@@ -114,7 +114,7 @@ Do not choose a model only by name. Choose it against hardware, response quality
 
 ### Current project choice
 
-The default model alias is `fil-catalyst`. The root `Modelfile` builds it from `llama3.1`:
+The default model alias is `qwen2.5:7b`. The root `Modelfile` builds it from `llama3.1`:
 
 ```text
 FROM llama3.1
@@ -125,10 +125,10 @@ SYSTEM "You are a pragmatic content and IT assistant for Megamind Content Studio
 The alias is created by:
 
 ```bat
-ollama create fil-catalyst -f .\Modelfile
+ollama create qwen2.5:7b -f .\Modelfile
 ```
 
-The request can override the model per job. Otherwise the backend uses `OLLAMA_MODEL`, then falls back to `fil-catalyst`.
+The request can override the model per job. Otherwise the backend uses `OLLAMA_MODEL`, then falls back to `qwen2.5:7b`.
 
 ### Selection rules for a new project
 
@@ -137,7 +137,7 @@ The request can override the model per job. Otherwise the backend uses `OLLAMA_M
 3. Move to a larger model only when representative prompts show a meaningful quality improvement and the machine can keep it loaded.
 4. Check the model's context window, JSON or schema-following behavior, multilingual quality, and license before adoption.
 5. Benchmark 10 to 20 real prompts for quality, first-token latency, total latency, and failure rate.
-6. Pin the model tag or digest in deployment documentation. Keep the friendly application alias stable, for example `fil-catalyst`.
+6. Pin the model tag or digest in deployment documentation. Keep the friendly application alias stable, for example `qwen2.5:7b`.
 
 For content generation, a modest temperature around `0.2` to `0.7` is a reasonable starting range. Use lower values for repeatable formatting and higher values only when variety is useful. Set top-p only after temperature is behaving well; changing both at once makes tuning harder.
 
@@ -194,7 +194,7 @@ All batch files begin by changing to the repository root with `cd /d "%~dp0"`. T
 1. Prompts for UI or service mode.
 2. Reads optional `OLLAMA_MODEL`, `OLLAMA_URL`, and `BACKEND_URL` values from `.env`.
 3. Stops the configured model, checks that `ollama` is in `PATH`, restarts `ollama app`, and polls `/api/tags` until Ollama responds.
-4. Creates or refreshes the `fil-catalyst` alias from `Modelfile` with `ollama create`.
+4. Creates or refreshes the `qwen2.5:7b` alias from `Modelfile` with `ollama create`.
 5. Frees port `8000` and closes existing Electron processes.
 6. Recreates `.venv` with the system `python -m venv` command.
 7. Starts `backend.bat` in a new command window using `start ... cmd /k`.

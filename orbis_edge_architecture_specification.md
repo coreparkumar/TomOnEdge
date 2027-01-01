@@ -2,7 +2,7 @@
 
 **Version:** 1.0 (Prototype / Hackathon Scope)  
 **Target Hardware:** AMD Ryzen 7 7445HS | 16 GB RAM | NVIDIA RTX 4050 (6 GB VRAM) | Windows 64-bit  
-**Core Stack:** TomTom Orbis Maps, TomTom Maps MCP Server, `@tomtom-org/maps-sdk-plugin-agent-toolkit` (v0.24.2), Python 3.11+ / FastAPI, SQLite, Ollama (`qwen2.5:3b` / `phi-3.5`), YOLOv8 / ONNX, MapLibre GL
+**Core Stack:** TomTom Orbis Maps, TomTom Maps MCP Server, `@tomtom-org/maps-sdk-plugin-agent-toolkit` (v0.24.2), Python 3.11+ / FastAPI, SQLite, Ollama (`qwen2.5:7b`), YOLOv8 / ONNX, MapLibre GL
 
 ---
 
@@ -27,7 +27,7 @@
                                     | Local WebSocket / HTTP (localhost)
 +-----------------------------------v-----------------------------------+
 |  LAYER 3: ON-DEVICE EDGE AI BRAIN (<= 3.0 GB VRAM)                    |
-|  Ollama (qwen2.5:3b / phi-3.5) -> Offline NLU & EV Reroute Intent     |
+|  Ollama (qwen2.5:7b) -> Offline NLU & EV Reroute Intent     |
 |  YOLOv8 / ONNX Runtime         -> Dashcam Hazard & Road-Sign Detector |
 +-----------------------------------^-----------------------------------+
                                     | Scoped ICM Disk Reads/Writes
@@ -50,7 +50,7 @@
 | :--- | :--- | :--- |
 | **Layer 1: Online Sync** | `tomtom-maps-mcp` (`https://mcp.tomtom.com/maps` or `npx @tomtom-org/tomtom-mcp@latest`) | Retrieves RFC 7946 GeoJSON (`[lon, lat]`, 5 decimal places / ~1.1m precision, max 1,000 vertices) for Madrid Centro, M-30 tunnels, and EV POIs. |
 | **Layer 2: Orchestrator** | FastAPI, SQLite, GeoPandas, `_tools/*.py` | Caches corridors locally, enforces the `ONLINE` / `OFFLINE_EDGE` kill-switch, and runs deterministic geospatial & PII scrubbing logic at zero LLM token cost. |
-| **Layer 3: Edge AI Brain** | Ollama (`qwen2.5:3b`), ONNX Runtime | Parses natural-language driver commands offline and runs lightweight vision inference on simulated dashcam clips to flag construction/speed signs. |
+| **Layer 3: Edge AI Brain** | Ollama (`qwen2.5:7b`), ONNX Runtime | Parses natural-language driver commands offline and runs lightweight vision inference on simulated dashcam clips to flag construction/speed signs. |
 | **Layer 4: Client HUD** | MapLibre GL, Agent Toolkit Plugin (v0.24.2) | Renders Orbis Maps, manages client-side `ToolState`, clusters incidents (`clusterIncidents`), and displays live VRAM, RAM, TTFT, and bandwidth metrics. |
 
 ---

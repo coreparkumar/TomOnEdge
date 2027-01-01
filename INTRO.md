@@ -163,7 +163,7 @@ Where are we going from here? The StepbyStepGuidePrompts.md outlines the remaini
 
 **Prompt 3:** Deterministic route engine (already done—this is the Dijkstra/A* implementation)
 
-**Prompt 4:** Offline intent parser—adding an Ollama adapter for qwen2.5:3b with strict JSON schema, allowlisted intents, timeouts, output validation and deterministic fallback form. The model must never generate route geometry or override the validator. Measure TTFT separately from total time.
+**Prompt 4:** Offline intent parser—adding an Ollama adapter for qwen2.5:7b with strict JSON schema, allowlisted intents, timeouts, output validation and deterministic fallback form. The model must never generate route geometry or override the validator. Measure TTFT separately from total time.
 
 **Prompt 5:** UI and network mode—building a simple MapLibre frontend with simulation label, route polyline, data age, charger details, online/offline toggle and local telemetry. Ensuring no external fonts, scripts, tiles or analytics are fetched in OFFLINE_EDGE. Implementing backend outbound guard plus independent network isolation test instructions.
 

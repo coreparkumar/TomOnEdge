@@ -1,5 +1,7 @@
 # Orbis-Edge Lite — Benchmark & Resilience Results
 
+> **Current Verified Status (2027-01-01):** Historical Dec 30 numbers below have **not** been re-benchmarked after the Jan 1 fixes. Latest verified checks: `pytest test_fixture.py` **17/17 PASS**, `.venv\Scripts\python.exe test_app.py` **PASS** (with `/api/admin/validate-icm` reporting **8 / 9** honestly — only Madrid GeoJSON remains a P1 placeholder), live Admin UI browser check **10/10 buttons PASS**, `node scripts/security-check.js` **4/4 PASS**, `node --check` **PASS**, and **0 external CDN URLs** in HUD/Admin UI assets. Host-level network isolation capture and live Ollama TTFT benchmarks remain pending.
+
 **P0 MVP Benchmark Results**  
 **Date:** December 30, 2026  
 **Hardware:** AMD Ryzen 7 7445HS, 16 GB RAM, NVIDIA RTX 4050 6 GB VRAM (Windows 64-bit)  

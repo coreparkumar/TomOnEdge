@@ -1,4 +1,4 @@
 {
-  "mode": "ONLINE",
+  "mode": "OFFLINE_EDGE",
   "cloud_kb_transmitted_offline": 0.0
 }

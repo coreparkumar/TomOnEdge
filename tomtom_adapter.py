@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from enum import Enum
 import time as _time
-from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List
 
 
@@ -40,8 +39,8 @@ class RetentionRule(Enum):
 DEFAULT_LICENSE = LicenseDecision.SYNTHETIC_ONLY
 DEFAULT_RETENTION = RetentionRule.SESSION
 
-# TomTom API key configuration
-DEFAULT_API_KEY_NAME = "orbis-edge-dev"
+# TomTom API key env var name
+DEFAULT_API_KEY_NAME = "TOMTOM_API_KEY"
 
 
 # ---------------------------------------------------------------------------
@@ -93,8 +92,6 @@ class TomTomFixtureAdapter:
         Returns:
             List of synthetic road record dictionaries.
         """
-        import json
-
         now = _time.time()
 
         fixtures = [
@@ -294,11 +291,6 @@ class TomTomFixtureAdapter:
 # ---------------------------------------------------------------------------
 # Module-level convenience instance (default: synthetic-only, session retention)
 # ---------------------------------------------------------------------------
-
-# Module-level instance (created after class definition)
-tom_tom_adapter = TomTomFixtureAdapter()
-
-# Explicit synthetic marker for audit/tracing
 
 # Module-level instance (created after class definition)
 tom_tom_adapter = TomTomFixtureAdapter()

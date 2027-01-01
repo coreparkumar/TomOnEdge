@@ -1,0 +1,31 @@
+{
+  "version": "1.0",
+  "default_intent": "unknown",
+  "intents": [
+    {
+      "id": "find_charger",
+      "description": "Locate a reachable EV charging station along the corridor.",
+      "keywords": ["charge", "charger", "charging", "plug", "station", "supercharger"],
+      "action": "route"
+    },
+    {
+      "id": "find_route",
+      "description": "Compute a deterministic corridor route from origin to destination.",
+      "keywords": ["route", "path", "navigate", "directions", "way"],
+      "action": "route"
+    },
+    {
+      "id": "check_battery",
+      "description": "Check battery state of charge, estimated range, and reserve safety.",
+      "keywords": ["battery", "range", "soc", "kwh", "reserve"],
+      "action": "battery_info"
+    }
+  ],
+  "constraints": {
+    "avoid_toll_keywords": ["toll-free", "no toll", "avoid toll", "free road", "without toll"]
+  },
+  "ollama": {
+    "enabled": false,
+    "prompt_note": "Extract only an allowlisted intent id and allow_toll boolean. Never generate route geometry."
+  }
+}

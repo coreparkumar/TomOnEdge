@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "tomtom-maps-mcp": {
+      "type": "http",
+      "url": "https://mcp.tomtom.com/maps?apps=false",
+      "headers": {
+        "tomtom-api-key": "${TOMTOM_API_KEY}"
+      }
+    }
+  }
+}

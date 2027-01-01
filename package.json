@@ -1,0 +1,26 @@
+{
+  "name": "orbis-edge-electron",
+  "version": "0.1.0",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "electron .",
+    "start": "electron .",
+    "security-check": "node scripts/security-check.js",
+    "build": "electron-builder",
+    "dist": "electron-builder --win"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "electron": "^37.10.3",
+    "electron-builder": "^26.8.1"
+  },
+  "build": {
+    "windows": {
+      "target": ["portable", "nsis"],
+      "artifactName": "${productName}-${version}.${ext}",
+      "files": ["electron/**", "frontend/**", "package.json"]
+    }
+  }
+}
