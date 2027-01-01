@@ -419,13 +419,33 @@ def _build_corridor_health_checks() -> List[Dict[str, Any]]:
 @app.get("/", include_in_schema=False)
 async def root_ui():
     """Serve the local offline HUD page."""
-    return FileResponse(BASE_DIR / "static" / "index.html")
+    return FileResponse(BASE_DIR / "static" / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/style.css", include_in_schema=False)
+async def hud_style():
+    """Serve local HUD stylesheet (zero external CDN)."""
+    return FileResponse(
+        BASE_DIR / "static" / "style.css",
+        media_type="text/css",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+@app.get("/script.js", include_in_schema=False)
+async def hud_script():
+    """Serve local HUD script (zero external CDN)."""
+    return FileResponse(
+        BASE_DIR / "static" / "script.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache"},
+    )
 
 
 @app.get("/admin", include_in_schema=False)
 async def admin_dashboard():
     """Serve the Admin & Validation Dashboard HTML."""
-    return FileResponse(BASE_DIR / "static" / "admin.html")
+    return FileResponse(BASE_DIR / "static" / "admin.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/favicon.ico", include_in_schema=False)

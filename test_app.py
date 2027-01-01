@@ -16,6 +16,8 @@ def main() -> None:
 
     # 1. Core UI / health / models routes
     assert client.get("/").status_code == 200
+    assert client.get("/style.css").status_code == 200
+    assert client.get("/script.js").status_code == 200
     assert client.get("/admin").status_code == 200
     assert client.get("/favicon.ico").status_code == 204
 

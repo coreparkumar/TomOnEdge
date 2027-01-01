@@ -3,13 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Orbis-Edge Lite - Offline EV Navigation</title>
+    <title>Orbis-Edge Lite · Offline EV Navigation</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <header class="header">
-            <h1>Orbis-Edge Lite</h1>
+    <div class="app-shell">
+        <header class="topbar">
+            <a href="http://127.0.0.1:8000/" class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z" fill="#06131f"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>Orbis-Edge Lite</h1>
+                    <div class="brand-subtitle">Offline EV Navigation Co-Pilot</div>
+                </div>
+            </a>
 
             <nav class="nav-bar" aria-label="Main navigation">
                 <ul class="nav-links">
@@ -27,95 +37,130 @@
             </nav>
 
             <div class="status-bar" id="statusBar">
-                <span class="status-text" id="statusText">OFFLINE_EDGE</span>
                 <span class="status-dot offline" id="modeDot"></span>
+                <span class="status-text offline" id="statusText">OFFLINE_EDGE</span>
             </div>
         </header>
 
-        <main class="main-content">
-            <div class="route-area" id="routeArea">
-                <div class="route-label">
-                    <span class="offline-label">SIMULATED ROUTE — NOT FOR DRIVING</span>
+        <main class="hud-grid">
+            <section class="card" id="routeArea">
+                <div class="card-header">
+                    <h2 class="card-title"><span class="title-accent"></span>Corridor Schematic · Pune P0</h2>
+                    <span class="sim-pill">Simulated Route — Not For Driving</span>
                 </div>
-                <svg class="route-svg" viewBox="0 0 800 200" aria-label="Local schematic route diagram">
-                    <polyline class="route-polyline" id="routePolyline" points="" stroke="#0066ff" stroke-width="4" fill="none"/>
-                    <g id="routeMarkers"></g>
-                </svg>
+
+                <div class="route-canvas">
+                    <svg class="route-svg" viewBox="0 0 800 170" aria-label="Local schematic route diagram">
+                        <defs>
+                            <linearGradient id="neoRouteGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#22d3ee"/>
+                                <stop offset="100%" stop-color="#6366f1"/>
+                            </linearGradient>
+                            <filter id="neoGlow" x="-20%" y="-20%" width="140%" height="140%">
+                                <feGaussianBlur stdDeviation="3.5" result="blur"/>
+                                <feMerge>
+                                    <feMergeNode in="blur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                        </defs>
+                        <polyline class="route-polyline" id="routePolyline" points="" stroke="url(#neoRouteGrad)" filter="url(#neoGlow)"/>
+                        <g id="routeMarkers"></g>
+                    </svg>
+                </div>
+
                 <div class="route-info" id="routeInfo">
                     <div class="info-row">
-                        <span class="info-label">Status:</span>
+                        <span class="info-label">Status</span>
                         <span class="info-value" id="routeStatus">loading...</span>
                     </div>
                     <div class="info-row">
-                        <span class="info-label">Route:</span>
-                        <span class="info-value" id="routeNodes">-</span>
+                        <span class="info-label">Route</span>
+                        <span class="info-value accent" id="routeNodes">-</span>
                     </div>
                     <div class="info-row">
-                        <span class="info-label">Distance:</span>
+                        <span class="info-label">Distance</span>
                         <span class="info-value" id="routeDistance">-</span>
                     </div>
                     <div class="info-row">
-                        <span class="info-label">Est. Energy:</span>
+                        <span class="info-label">Est. Energy</span>
                         <span class="info-value" id="routeEnergy">-</span>
                     </div>
                     <div class="info-row">
-                        <span class="info-label">Reserve:</span>
+                        <span class="info-label">Reserve</span>
                         <span class="info-value" id="reservePct">-</span>
                     </div>
                     <div class="info-row">
-                        <span class="info-label">Data Age:</span>
+                        <span class="info-label">Data Age</span>
                         <span class="info-value" id="dataAge">-</span>
                     </div>
-                    <div class="info-row">
-                        <span class="info-label">Reason:</span>
+                    <div class="info-row full-span">
+                        <span class="info-label">Validation Reason</span>
                         <span class="info-value" id="routeReason">none</span>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <div class="charger-info" id="chargerInfo">
-                <h3>Charging Stations (Synthetic)</h3>
-                <div class="charger-list">
-                    <div class="charger-item" id="chargerHI">
-                        <span>Hinjewadi (HI)</span>
-                        <span class="connector">CCS</span>
-                        <span class="power">50 kW</span>
+            <aside class="hud-side">
+                <section class="card" id="vehicleState">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="title-accent"></span>Vehicle & Controls</h2>
+                        <span class="chip chip-cyan">P0 Synthetic</span>
                     </div>
-                    <div class="charger-item" id="chargerKA">
-                        <span>Kothrud (KA)</span>
-                        <span class="connector">CCS</span>
-                        <span class="power">30 kW</span>
-                    </div>
-                </div>
-            </div>
 
-            <div class="vehicle-state" id="vehicleState">
-                <div class="state-row">
-                    <label class="state-label" for="socInput">Battery SOC (%):</label>
-                    <input class="state-value" id="socInput" type="number" min="0" max="100" value="78" style="width: 72px;">
-                </div>
-                <div class="state-row">
-                    <span class="state-label">Consumption:</span>
-                    <span class="state-value" id="consumption">0.2 kWh/km</span>
-                </div>
-                <div class="state-row">
-                    <span class="state-label">Connector:</span>
-                    <span class="state-value" id="connectorType">CCS</span>
-                </div>
-                <div class="state-row">
-                    <label class="state-label" for="tollFreeToggle">Toll-free only:</label>
-                    <input id="tollFreeToggle" type="checkbox">
-                </div>
-            </div>
+                    <div class="state-list">
+                        <div class="state-row">
+                            <label class="state-label" for="socInput">Battery SOC (%)</label>
+                            <input class="neo-input" id="socInput" type="number" min="0" max="100" value="78">
+                        </div>
+                        <div class="state-row">
+                            <span class="state-label">Consumption</span>
+                            <span class="state-value" id="consumption">0.2 kWh/km</span>
+                        </div>
+                        <div class="state-row">
+                            <span class="state-label">Connector</span>
+                            <span class="chip chip-cyan" id="connectorType">CCS</span>
+                        </div>
+                        <div class="state-row">
+                            <label class="state-label" for="tollFreeToggle">Toll-free only</label>
+                            <label class="switch">
+                                <input id="tollFreeToggle" type="checkbox">
+                                <span class="switch-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mode-switch" role="group" aria-label="Network mode">
+                        <button class="mode-btn" id="modeOnline" type="button">ONLINE</button>
+                        <button class="mode-btn active" id="modeOffline" type="button">OFFLINE_EDGE</button>
+                    </div>
+                    <button class="refresh-btn" id="refreshBtn" type="button" title="Recalculate route">Recalculate Route</button>
+                </section>
+
+                <section class="card" id="chargerInfo">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="title-accent"></span>Charging Stations</h2>
+                        <span class="chip chip-emerald">2 Cached</span>
+                    </div>
+                    <div class="charger-list">
+                        <div class="charger-item" id="chargerHI">
+                            <span class="charger-name">Hinjewadi (HI)</span>
+                            <span class="charger-meta">
+                                <span class="chip chip-cyan">CCS</span>
+                                <span class="chip chip-emerald">50 kW</span>
+                            </span>
+                        </div>
+                        <div class="charger-item" id="chargerKA">
+                            <span class="charger-name">Kothrud (KA)</span>
+                            <span class="charger-meta">
+                                <span class="chip chip-cyan">CCS</span>
+                                <span class="chip chip-emerald">30 kW</span>
+                            </span>
+                        </div>
+                    </div>
+                </section>
+            </aside>
         </main>
-
-        <footer class="footer">
-            <div class="controls">
-                <button class="mode-btn" id="modeOnline" type="button">ONLINE</button>
-                <button class="mode-btn active" id="modeOffline" type="button">OFFLINE_EDGE</button>
-            </div>
-            <button class="refresh-btn" id="refreshBtn" type="button" title="Recalculate route">Recalculate</button>
-        </footer>
     </div>
 
     <script src="script.js"></script>

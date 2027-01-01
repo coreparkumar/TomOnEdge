@@ -1,285 +1,314 @@
-<!-- Orbis-Edge Lite Admin & Validation Dashboard -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Orbis-Edge Lite - Admin Dashboard</title>
-    <style>
-        :root {
-            --bg:#0a0a0f;
-            --bg-secondary:#12121a;
-            --card:#1a1a24;
-            --border:#2a2a3a;
-            --muted:#666688;
-            --accent:#00ff88;
-            --accent-dim:#00cc6a;
-            --warning:#ffcc00;
-            --error:#ff5555;
-            --success:#00ff88;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
-            background: var(--bg);
-            color: #e0e0e0;
-            min-height: 100vh;
-            padding: 20px;
-        }
-
-        h1 {
-            color: var(--accent);
-            margin-bottom: 20px;
-            font-size: 1.5rem;
-        }
-
-        h2 {
-            color: var(--muted);
-            margin-bottom: 10px;
-            font-size: 1.2rem;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 5px;
-        }
-
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        /* Kill-switch banner */
-        .kill-switch-banner {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-left: 5px solid var(--accent);
-            padding: 15px 20px;
-            margin-bottom: 20px;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .mode-badge {
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-weight: bold;
-            text-transform: uppercase;
-            font-size: 0.7rem;
-        }
-
-        .mode-online { background: #0a0f0a; color: #00ff88; }
-        .mode-offline { background: #2a1a0a; color: #ffcc00; }
-
-        /* Panel */
-        .panel {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-
-        .panel h3 {
-            color: var(--muted);
-            margin-bottom: 15px;
-            font-size: 1rem;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        /* Controls */
-        .controls {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 15px;
-        }
-
-        .btn {
-            padding: 6px 12px;
-            border: 1px solid var(--border);
-            background: var(--bg-secondary);
-            color: #e0e0e0;
-            border-radius: 4px;
-            font-size: 0.85rem;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .btn:hover { background: var(--border); }
-        .btn.primary { border-color: var(--accent); color: var(--accent); }
-        .btn.primary:hover { background: var(--accent); color: var(--bg); }
-        .btn.warning { border-color: var(--warning); color: var(--warning); }
-        .btn.danger { border-color: var(--error); color: var(--error); }
-        .btn-small { padding: 4px 8px; font-size: 0.7rem; }
-
-        /* Status badge */
-        .status-badge {
-            display: inline-block;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 0.75rem;
-            font-weight: bold;
-            text-transform: uppercase;
-        }
-
-        .badge-pass { background: #0f0; color: #0a0; }
-        .badge-fail { background: #f00; color: #f50; }
-        .badge-warn { background: #ff9900; color: #000; }
-        .badge-online { background: #0a0f0a; color: #00ff88; }
-        .badge-offline { background: #2a1a0a; color: #ffcc00; }
-
-        /* JSON view */
-        .json-view {
-            background: #0d0d14;
-            border: 1px solid var(--border);
-            border-radius: 4px;
-            padding: 15px;
-            overflow-x: auto;
-            margin-top: 10px;
-            font-family: "Courier New", monospace;
-            font-size: 0.8rem;
-            color: #999999;
-            white-space: pre-wrap;
-        }
-
-        /* Checklist items */
-        .checklist {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 15px;
-            margin-top: 15px;
-        }
-
-        .check-item {
-            background: var(--bg-secondary);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 12px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .check-item.pass { border-left: 3px solid var(--success); }
-        .check-item.fail { border-left: 3px solid var(--error); }
-        .check-item.warn { border-left: 3px solid var(--warning); }
-
-        .check-icon {
-            width: 20px;
-            text-align: center;
-        }
-
-        .check-icon.pass { color: var(--success); }
-        .check-icon.fail { color: var(--error); }
-        .check-icon.warn { color: var(--warning); }
-
-        .check-details { flex: 1; }
-        .check-detail-label { color: var(--muted); font-size: 0.75rem; }
-        .check-detail-value { color: #e0e0e0; }
-
-        /* Responsive */
-        @media (max-width: 600px) {
-            .controls { flex-direction: column; }
-            .checklist { grid-template-columns: 1fr; }
-        }
-    </style>
+    <title>Orbis-Edge Lite · Admin Console</title>
+    <link rel="stylesheet" href="/style.css?v=neo2">
 </head>
-<body>
-    <div class="container">
-        <h1>Orbis-Edge Lite Admin Dashboard</h1>
+<body class="console-body">
+    <div class="console-shell">
+        <!-- Top Utility Bar (58px) -->
+        <header class="console-topbar">
+            <a href="/" class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                        <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z" fill="#06131f"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>Orbis-Edge Lite</h1>
+                    <div class="brand-subtitle">Admin Console</div>
+                </div>
+            </a>
 
-        <!-- Kill-Switch Banner -->
-        <div class="kill-switch-banner" id="killSwitchBanner">
-            <span>Mode: <span class="mode-badge mode-offline" id="modeBadge">OFFLINE_EDGE</span></span>
-            <span>Egress: <span class="badge badge-offline" id="egressBadge">0.0 KB</span></span>
+            <nav class="nav-bar" aria-label="Main navigation">
+                <ul class="nav-links">
+                    <li><a href="/" class="nav-link" title="HUD / Home">HUD</a></li>
+                    <li><a href="/admin" class="nav-link active" title="Admin & Validator">Admin</a></li>
+                    <li><a href="/api/health" class="nav-link" title="Health Check (JSON)">Health</a></li>
+                    <li><a href="/docs" class="nav-link" title="API Docs (Swagger UI)">Docs</a></li>
+                    <li><a href="/redoc" class="nav-link" title="ReDoc API reference">ReDoc</a></li>
+                </ul>
+            </nav>
+
+            <div class="console-top-right">
+                <span class="status-badge badge-offline" id="egressBadge">0 KB</span>
+                <div class="status-bar" style="padding: 5px 11px;">
+                    <span class="status-dot offline" id="adminStatusDot"></span>
+                    <span class="status-text offline" id="adminStatusText">OFFLINE_EDGE</span>
+                </div>
+                <button class="btn primary" type="button" onclick="runAllChecks()" style="padding: 6px 12px;">Run All</button>
+            </div>
+        </header>
+
+        <!-- Middle: Fixed Left Sidebar + Single Focused Workspace -->
+        <div class="console-mid">
+            <aside class="sidebar" aria-label="Admin sections">
+                <div>
+                    <div class="side-group-label">Overview</div>
+                    <div class="side-nav-list">
+                        <button class="side-item active" type="button" data-view="dashboard" onclick="switchView('dashboard')">
+                            <span class="side-item-label">Dashboard</span>
+                            <span class="side-badge ok" id="badgeDashboard">●</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="side-group-label">Safety & Network</div>
+                    <div class="side-nav-list">
+                        <button class="side-item" type="button" data-view="killswitch" onclick="switchView('killswitch')">
+                            <span class="side-item-label">Kill-Switch & Sync</span>
+                            <span class="side-badge warn" id="badgeKillSwitch">503</span>
+                        </button>
+                        <button class="side-item" type="button" data-view="outbox" onclick="switchView('outbox')">
+                            <span class="side-item-label">Outbox & Reports</span>
+                            <span class="side-badge" id="badgeOutbox">0 B</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="side-group-label">Pipeline & AI</div>
+                    <div class="side-nav-list">
+                        <button class="side-item" type="button" data-view="icm" onclick="switchView('icm')">
+                            <span class="side-item-label">ICM Validator</span>
+                            <span class="side-badge" id="badgeICM">--</span>
+                        </button>
+                        <button class="side-item" type="button" data-view="slm" onclick="switchView('slm')">
+                            <span class="side-item-label">SLM & Intents</span>
+                            <span class="side-badge" id="badgeSLM">OFF</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="side-footer-hint">
+                    Zero external egress in <strong style="color: var(--warning);">OFFLINE_EDGE</strong>.
+                    Localhost Ollama &amp; fixture-only routing enabled.<br>
+                    Shortcuts: <span style="font-family: var(--font-mono); color: var(--text-secondary);">Alt+1..5</span>
+                </div>
+            </aside>
+
+            <main class="workspace">
+                <!-- VIEW 1: DASHBOARD -->
+                <section class="view-panel active" id="view-dashboard">
+                    <div class="view-head">
+                        <div>
+                            <h2 class="view-title">System Overview</h2>
+                            <div class="view-sub">Live status snapshot across kill-switch, corridors, ICM checks, and local AI.</div>
+                        </div>
+                        <div class="view-actions">
+                            <button class="btn" type="button" onclick="refreshKillSwitch()">Refresh</button>
+                            <button class="btn warning" type="button" onclick="toggleMode('ONLINE')">ONLINE</button>
+                            <button class="btn danger" type="button" onclick="toggleMode('OFFLINE_EDGE')">OFFLINE_EDGE</button>
+                        </div>
+                    </div>
+
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-label">Network Mode</div>
+                            <div class="kpi-value warn" id="kpiMode">OFFLINE_EDGE</div>
+                            <div class="kpi-meta" id="kpiHeader">X-Orbis-Mode: --</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Offline Egress</div>
+                            <div class="kpi-value ok" id="kpiEgress">0.0 KB</div>
+                            <div class="kpi-meta">Zero external traffic enforced</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Health Checks</div>
+                            <div class="kpi-value accent" id="kpiHealth">--</div>
+                            <div class="kpi-meta" id="kpiCorridors">Checking corridors...</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">ICM Pipeline</div>
+                            <div class="kpi-value accent" id="kpiICM">--</div>
+                            <div class="kpi-meta">P0 checks + P1 Madrid placeholder</div>
+                        </div>
+                    </div>
+
+                    <div class="split-2">
+                        <div class="split-card">
+                            <div class="card-header" style="margin-bottom: 4px;">
+                                <h3 class="card-title"><span class="title-accent"></span>Health & Corridors</h3>
+                                <button class="btn" type="button" onclick="runHealthCheck()" style="padding: 5px 10px; font-size: 0.74rem;">Re-run</button>
+                            </div>
+                            <div class="scroll-inner">
+                                <div class="checklist" id="healthChecks" style="grid-template-columns: 1fr;"></div>
+                            </div>
+                        </div>
+
+                        <div class="split-card">
+                            <div class="card-header" style="margin-bottom: 4px;">
+                                <h3 class="card-title"><span class="title-accent"></span>Recent Activity</h3>
+                                <span class="chip chip-cyan" id="modeBadge" style="display: none;">OFFLINE_EDGE</span>
+                            </div>
+                            <div class="scroll-inner">
+                                <div class="log-list" id="activityLog">
+                                    <div class="log-row">
+                                        <span>Console initialized</span>
+                                        <span class="log-time">ready</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 2: KILL-SWITCH & SYNC -->
+                <section class="view-panel" id="view-killswitch">
+                    <div class="view-head">
+                        <div>
+                            <h2 class="view-title">Kill-Switch & Sync Enforcement</h2>
+                            <div class="view-sub">Verify HTTP 503 blocking in OFFLINE_EDGE and fixture-only 200 responses in ONLINE.</div>
+                        </div>
+                        <div class="view-actions">
+                            <button class="btn" type="button" onclick="runPingTomTom()">Ping TomTom API</button>
+                            <button class="btn primary" type="button" onclick="runKillSwitchMatrix()">Run Kill-Switch Matrix</button>
+                        </div>
+                    </div>
+
+                    <div class="split-2" style="grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);">
+                        <div class="split-card">
+                            <div class="card-header" style="margin-bottom: 2px;">
+                                <h3 class="card-title"><span class="title-accent"></span>Mode Control & Headers</h3>
+                                <button class="btn" type="button" onclick="refreshKillSwitch()" style="padding: 5px 10px; font-size: 0.74rem;">Refresh</button>
+                            </div>
+                            <div class="mode-switch" role="group" aria-label="Kill-switch mode" style="margin-bottom: 4px;">
+                                <button class="mode-btn" id="ksOnlineBtn" type="button" onclick="toggleMode('ONLINE')">ONLINE (Fixture-Only)</button>
+                                <button class="mode-btn active" id="ksOfflineBtn" type="button" onclick="toggleMode('OFFLINE_EDGE')">OFFLINE_EDGE (Block 503)</button>
+                            </div>
+                            <div class="checklist" id="killSwitchChecks" style="grid-template-columns: 1fr 1fr;"></div>
+
+                            <div class="output-label" style="margin-top: 6px;">3-Step Matrix Track</div>
+                            <div class="matrix-track" id="matrixTrack">
+                                <div class="matrix-step"><span class="matrix-step-name">1. ONLINE</span><span class="matrix-step-detail">Expect HTTP 200</span></div>
+                                <div class="matrix-step"><span class="matrix-step-name">2. OFFLINE_EDGE</span><span class="matrix-step-detail">Expect HTTP 503</span></div>
+                                <div class="matrix-step"><span class="matrix-step-name">3. RESTORE</span><span class="matrix-step-detail">Restore initial mode</span></div>
+                            </div>
+                            <div class="checklist" id="onlineChecks" style="grid-template-columns: 1fr;"></div>
+                        </div>
+
+                        <div class="split-card">
+                            <div class="card-header" style="margin-bottom: 2px;">
+                                <h3 class="card-title"><span class="title-accent"></span>Raw Response Inspector</h3>
+                                <span class="chip chip-cyan">JSON</span>
+                            </div>
+                            <div class="json-view compact-json" id="pingDebug">Click "Ping TomTom API" or "Run Kill-Switch Matrix" to inspect live response payloads.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 3: OUTBOX & REPORTS -->
+                <section class="view-panel" id="view-outbox">
+                    <div class="view-head">
+                        <div>
+                            <h2 class="view-title">Outbox & Validation Reports</h2>
+                            <div class="view-sub">Inspect queued P1 anonymized deltas (500 B cap) and preview/download Markdown reports.</div>
+                        </div>
+                        <div class="view-actions">
+                            <button class="btn" type="button" onclick="runOutboxCheck()">Run Outbox Check</button>
+                            <button class="btn secondary" type="button" onclick="loadReportPreview()">Refresh Preview</button>
+                            <button class="btn primary" type="button" onclick="exportReport()">Export Report (.md)</button>
+                        </div>
+                    </div>
+
+                    <div class="split-2" style="grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.2fr);">
+                        <div class="split-card">
+                            <div class="card-header" style="margin-bottom: 2px;">
+                                <h3 class="card-title"><span class="title-accent"></span>Corridor Outboxes</h3>
+                                <span class="chip chip-emerald">Cap: 500 B / delta</span>
+                            </div>
+                            <div class="scroll-inner">
+                                <div class="checklist" id="outboxChecks" style="grid-template-columns: 1fr;"></div>
+                            </div>
+                        </div>
+
+                        <div class="split-card">
+                            <div class="card-header" style="margin-bottom: 2px;">
+                                <h3 class="card-title"><span class="title-accent"></span>Live Report Preview</h3>
+                                <span class="chip chip-cyan" id="reportFilename">orbis-edge-test-report.md</span>
+                            </div>
+                            <div class="json-view compact-json" id="reportPreview">Click "Refresh Preview" or "Export Report (.md)" to generate the live report.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 4: ICM VALIDATOR -->
+                <section class="view-panel" id="view-icm">
+                    <div class="view-head">
+                        <div>
+                            <h2 class="view-title">Deterministic ICM Pipeline Validator</h2>
+                            <div class="view-sub">All 9 corridor, script, byte-budget, and CATALOG.md checks visible without scrolling.</div>
+                        </div>
+                        <div class="view-actions">
+                            <div class="filter-bar" role="group" aria-label="Filter ICM results">
+                                <button class="filter-chip active" type="button" data-filter="all" onclick="setICMFilter('all')">All</button>
+                                <button class="filter-chip" type="button" data-filter="pass" onclick="setICMFilter('pass')">Pass</button>
+                                <button class="filter-chip" type="button" data-filter="fail" onclick="setICMFilter('fail')">Fail</button>
+                            </div>
+                            <button class="btn primary" type="button" onclick="runICMValidator()">Run All ICM Checks</button>
+                        </div>
+                    </div>
+
+                    <div class="split-card" style="flex: 1;">
+                        <div class="scroll-inner">
+                            <div class="icm-grid-3" id="icmChecks"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 5: SLM & INTENTS -->
+                <section class="view-panel" id="view-slm">
+                    <div class="view-head">
+                        <div>
+                            <h2 class="view-title">Local Edge SLM &amp; Configurable Intents</h2>
+                            <div class="view-sub">Test live localhost Ollama (with deterministic fallback) alongside hot-reloaded <code>00_vehicle_context/intents.json</code>.</div>
+                        </div>
+                        <div class="view-actions">
+                            <button class="btn" type="button" onclick="loadIntentConfig()">Reload intents.json</button>
+                            <button class="btn primary" type="button" onclick="testSLM()">Test SLM</button>
+                        </div>
+                    </div>
+
+                    <div class="split-2">
+                        <div class="split-card">
+                            <div class="output-label">Test Prompt (editable)</div>
+                            <textarea class="prompt-box" id="slmPrompt">Battery is at 24% and I'm entering a tunnel—find the nearest toll-free fast charger.</textarea>
+                            <div class="pill-row" id="slmMetaPills">
+                                <span class="status-badge badge-offline">Ready</span>
+                                <span class="chip chip-cyan">Context Isolation: pending</span>
+                            </div>
+                            <div class="output-label" style="margin-top: 2px;">Validated Output JSON</div>
+                            <div id="slmOutput" style="display: flex; flex-direction: column; flex: 1; min-height: 0;">
+                                <div class="json-view compact-json" id="slmJson">Click "Test SLM" to invoke local Ollama and validate output deterministically.</div>
+                            </div>
+                        </div>
+
+                        <div class="split-card">
+                            <div class="card-header" style="margin-bottom: 2px;">
+                                <h3 class="card-title"><span class="title-accent"></span>Active intents.json</h3>
+                                <span class="status-badge badge-offline" id="intentOllamaFlag">ollama: --</span>
+                            </div>
+                            <div class="pill-row" id="intentMetaRow"></div>
+                            <div class="scroll-inner">
+                                <div class="log-list" id="intentRulesList"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
         </div>
 
-        <!-- Panel 1: System Status -->
-        <div class="panel" id="panelStatus">
-            <h3><span style="color: var(--accent);">#</span> System Status & Kill-Switch Header</h3>
-            <div class="controls">
-                <button class="btn primary" onclick="refreshKillSwitch()">Refresh State</button>
-                <button class="btn warning" onclick="toggleMode('ONLINE')">Switch to ONLINE</button>
-                <button class="btn danger" onclick="toggleMode('OFFLINE_EDGE')">Switch to OFFLINE_EDGE</button>
+        <!-- Pinned Compact Status Dock (42px) -->
+        <footer class="console-dock">
+            <div class="dock-summary" id="overallSummary">Waiting for checks...</div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span class="log-time" id="dockTime">--:--:--</span>
+                <button class="btn secondary" type="button" onclick="exportReport()" style="padding: 4px 10px; font-size: 0.72rem;">Export .md</button>
             </div>
-            <div class="checklist" id="killSwitchChecks">
-                <!-- Dynamically populated -->
-            </div>
-        </div>
-
-        <!-- Panel 2: Health & Corridor Discovery -->
-        <div class="panel" id="panelHealth">
-            <h3><span style="color: var(--accent);">#</span> Health & Corridor Discovery</h3>
-            <div class="controls">
-                <button class="btn primary" onclick="runHealthCheck()">Run Health Check</button>
-            </div>
-            <div class="checklist" id="healthChecks">
-                <!-- Dynamically populated -->
-            </div>
-        </div>
-
-        <!-- Panel 3: Online Sync & Kill-Switch Matrix -->
-        <div class="panel" id="panelOnline">
-            <h3><span style="color: var(--accent);">#</span> Online Sync & Kill-Switch Enforcement</h3>
-            <div class="controls">
-                <button class="btn primary" onclick="runPingTomTom()">Ping TomTom API</button>
-                <button class="btn warning" onclick="runKillSwitchMatrix()">Run Kill-Switch Matrix</button>
-            </div>
-            <div class="checklist" id="onlineChecks">
-                <!-- Dynamically populated -->
-            </div>
-            <div class="json-view" id="pingDebug" style="display: none;"></div>
-        </div>
-
-        <!-- Panel 4: ICM Pipeline Validator -->
-        <div class="panel" id="panelICM">
-            <h3><span style="color: var(--accent);">#</span> Deterministic ICM Pipeline Validator</h3>
-            <div class="controls">
-                <button class="btn primary" onclick="runICMValidator()">Run All ICM Checks</button>
-            </div>
-            <div class="checklist" id="icmChecks">
-                <!-- Dynamically populated -->
-            </div>
-        </div>
-
-        <!-- Panel 5: Local Edge SLM -->
-        <div class="panel" id="panelSLM">
-            <h3><span style="color: var(--accent);">#</span> Local Edge SLM & Context Isolation</h3>
-            <div class="controls">
-                <button class="btn primary" onclick="testSLM()">Test SLM</button>
-            </div>
-            <div id="slmOutput" style="margin-top: 15px; max-height: 320px; overflow-y: auto; display: none;">
-                <h4>Output:</h4>
-                <div class="json-view" id="slmJson"></div>
-            </div>
-        </div>
-
-        <!-- Panel 6: Outbox & Reconnect Sync -->
-        <div class="panel" id="panelOutbox">
-            <h3><span style="color: var(--accent);">#</span> Outbox & Reconnect Sync</h3>
-            <div class="controls">
-                <button class="btn primary" onclick="runOutboxCheck()">Run Outbox Check</button>
-                <button class="btn secondary" onclick="exportReport()">Export Test Report (.md)</button>
-            </div>
-            <div class="checklist" id="outboxChecks">
-                <!-- Dynamically populated -->
-            </div>
-        </div>
-
-        <!-- Overall Summary -->
-        <div class="panel" style="margin-top: 20px;;">
-            <h3><span style="color: var(--accent);">#</span> Overall Summary</h3>
-            <div id="overallSummary" style="font-size: 1.2rem; font-weight: bold; color: var(--accent);">
-                Waiting for checks...
-            </div>
-        </div>
+        </footer>
     </div>
 
     <script>
@@ -293,146 +322,199 @@
             }[ch]));
         }
 
-        // Current mode tracking
+        const VIEW_ORDER = ['dashboard', 'killswitch', 'outbox', 'icm', 'slm'];
         let currentMode = 'OFFLINE_EDGE';
+        let lastICMResults = [];
+        let icmFilter = 'all';
 
-        // --- Kill-Switch Functions ---
+        function nowClock() {
+            return new Date().toLocaleTimeString([], { hour12: false });
+        }
+
+        function setDock(text, badgeClass, badgeText) {
+            const el = document.getElementById('overallSummary');
+            if (badgeText) {
+                el.innerHTML = `<span class="status-badge ${esc(badgeClass)}">${esc(badgeText)}</span> <span>${esc(text)}</span>`;
+            } else {
+                el.textContent = text;
+            }
+            document.getElementById('dockTime').textContent = nowClock();
+        }
+
+        function pushLog(message, badgeText, tone) {
+            const log = document.getElementById('activityLog');
+            if (!log) return;
+            const row = document.createElement('div');
+            row.className = 'log-row';
+            const cls = tone === 'ok' ? 'badge-pass' : tone === 'fail' ? 'badge-fail' : 'badge-warn';
+            row.innerHTML = `
+                <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${esc(message)}</span>
+                <span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">
+                    ${badgeText ? `<span class="status-badge ${cls}">${esc(badgeText)}</span>` : ''}
+                    <span class="log-time">${esc(nowClock())}</span>
+                </span>`;
+            log.prepend(row);
+            while (log.children.length > 10) log.lastChild.remove();
+        }
+
+        function switchView(viewId) {
+            if (!VIEW_ORDER.includes(viewId)) return;
+            document.querySelectorAll('.view-panel').forEach((p) => p.classList.remove('active'));
+            document.querySelectorAll('.side-item').forEach((b) => b.classList.remove('active'));
+            document.getElementById(`view-${viewId}`)?.classList.add('active');
+            document.querySelector(`.side-item[data-view="${viewId}"]`)?.classList.add('active');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.altKey && e.key >= '1' && e.key <= '5') {
+                e.preventDefault();
+                switchView(VIEW_ORDER[Number(e.key) - 1]);
+            }
+        });
+
+        function syncModeIndicators(mode) {
+            currentMode = mode;
+            const isOffline = mode === 'OFFLINE_EDGE';
+            document.getElementById('adminStatusDot').className = 'status-dot ' + (isOffline ? 'offline' : 'online');
+            const st = document.getElementById('adminStatusText');
+            st.textContent = mode;
+            st.className = 'status-text ' + (isOffline ? 'offline' : 'online');
+
+            const kpiMode = document.getElementById('kpiMode');
+            kpiMode.textContent = mode;
+            kpiMode.className = 'kpi-value ' + (isOffline ? 'warn' : 'ok');
+
+            document.getElementById('ksOnlineBtn').classList.toggle('active', !isOffline);
+            document.getElementById('ksOfflineBtn').classList.toggle('active', isOffline);
+
+            const ksBadge = document.getElementById('badgeKillSwitch');
+            ksBadge.textContent = isOffline ? '503' : '200';
+            ksBadge.className = 'side-badge ' + (isOffline ? 'warn' : 'ok');
+        }
 
         async function refreshKillSwitch() {
             try {
                 const resp = await fetch('/api/admin/kill-switch-state');
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const data = await resp.json();
-                currentMode = data.mode;
                 const isOffline = data.mode === 'OFFLINE_EDGE';
                 const modeHeader = data.last_response_headers?.['X-Orbis-Mode'] ?? 'UNKNOWN';
                 const latencyHeader = data.last_response_headers?.['X-Orbis-Latency-Ms'] ?? 'n/a';
                 const modeMatch = modeHeader === data.mode;
 
-                document.getElementById('modeBadge').textContent = data.mode;
-                document.getElementById('modeBadge').className = 'mode-badge ' + (isOffline ? 'mode-offline' : 'mode-online');
+                syncModeIndicators(data.mode);
                 document.getElementById('egressBadge').textContent = `${data.cloud_kb_transmitted_offline} KB`;
+                document.getElementById('kpiEgress').textContent = `${data.cloud_kb_transmitted_offline} KB`;
+                document.getElementById('kpiHeader').textContent = `X-Orbis-Mode: ${modeHeader} (${latencyHeader} ms)`;
 
-                const checksDiv = document.getElementById('killSwitchChecks');
-                checksDiv.innerHTML = `
+                document.getElementById('killSwitchChecks').innerHTML = `
                     <div class="check-item ${isOffline ? 'warn' : 'pass'}">
                         <span class="check-icon ${isOffline ? 'warn' : 'pass'}"><span>${isOffline ? '●' : '✓'}</span></span>
                         <div class="check-details">
                             <div class="check-detail-label">Current Mode</div>
-                            <div class="check-detail-value">${esc(data.mode)} (${isOffline ? 'external egress blocked' : 'fixture-only online'})</div>
+                            <div class="check-detail-value">${esc(data.mode)}</div>
                         </div>
                     </div>
                     <div class="check-item ${modeMatch ? 'pass' : 'fail'}">
                         <span class="check-icon ${modeMatch ? 'pass' : 'fail'}"><span>${modeMatch ? '✓' : '✗'}</span></span>
                         <div class="check-details">
-                            <div class="check-detail-label">X-Orbis-Mode Header</div>
+                            <div class="check-detail-label">Response Header</div>
                             <div class="check-detail-value">${esc(modeHeader)} (${esc(latencyHeader)} ms)</div>
                         </div>
-                    </div>
-                `;
+                    </div>`;
+                setDock(`Mode: ${data.mode} · Egress ${data.cloud_kb_transmitted_offline} KB`, isOffline ? 'badge-warn' : 'badge-pass', data.mode);
             } catch (err) {
                 console.error('Failed to refresh kill-switch:', err);
-                document.getElementById('overallSummary').textContent = 'Kill-switch check failed';
+                setDock('Kill-switch check failed', 'badge-fail', 'FAIL');
             }
         }
 
         function toggleMode(mode) {
             fetch('/api/admin/mode', {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({mode: mode})
-            }).then(refreshKillSwitch);
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mode }),
+            }).then(() => {
+                pushLog(`Switched mode to ${mode}`, mode === 'ONLINE' ? '200' : '503', mode === 'ONLINE' ? 'ok' : 'warn');
+                return refreshKillSwitch();
+            });
         }
-
-        // --- Health Check Functions ---
 
         async function runHealthCheck() {
             try {
                 const resp = await fetch('/api/admin/health-check', { method: 'POST' });
                 const data = await resp.json();
-                
                 const checksDiv = document.getElementById('healthChecks');
                 checksDiv.innerHTML = '';
 
-                data.results.forEach(r => {
+                data.results.forEach((r) => {
                     const item = document.createElement('div');
                     item.className = `check-item ${r.pass ? 'pass' : 'fail'}`;
                     item.innerHTML = `
-                        <span class="check-icon ${r.pass ? 'pass' : 'fail'}">
-                            <span>${r.pass ? '✓' : '✗'}</span>
-                        </span>
+                        <span class="check-icon ${r.pass ? 'pass' : 'fail'}"><span>${r.pass ? '✓' : '✗'}</span></span>
                         <div class="check-details">
-                            <div class="check-detail-label">${r.name}</div>
-                            <div class="check-detail-value">${r.detail}</div>
-                        </div>
-                    `;
+                            <div class="check-detail-label">${esc(r.name)}</div>
+                            <div class="check-detail-value">${esc(r.detail)}</div>
+                        </div>`;
                     checksDiv.appendChild(item);
                 });
 
-                document.getElementById('overallSummary').textContent = data.summary;
+                const passed = data.results.filter((r) => r.pass).length;
+                const total = data.results.length;
+                const kpiH = document.getElementById('kpiHealth');
+                kpiH.textContent = `${passed} / ${total}`;
+                kpiH.className = 'kpi-value ' + (passed === total ? 'ok' : 'fail');
+                const corr = data.results.find((r) => r.name.includes('Corridor'));
+                if (corr) document.getElementById('kpiCorridors').textContent = corr.detail;
+                const db = document.getElementById('badgeDashboard');
+                db.className = 'side-badge ' + (passed === total ? 'ok' : 'fail');
+                pushLog(`Health check: ${data.summary}`, passed === total ? 'PASS' : 'FAIL', passed === total ? 'ok' : 'fail');
+                setDock(`Health: ${data.summary}`, passed === total ? 'badge-pass' : 'badge-fail', passed === total ? 'PASS' : 'FAIL');
             } catch (err) {
                 console.error('Health check failed:', err);
-                document.getElementById('overallSummary').textContent = 'Health check failed';
+                setDock('Health check failed', 'badge-fail', 'FAIL');
             }
         }
-
-        // --- Online Sync Functions ---
 
         async function runPingTomTom() {
             const debugDiv = document.getElementById('pingDebug');
             try {
                 const resp = await fetch('/api/admin/ping-tomtom', { method: 'POST' });
                 let data = null;
-                try {
-                    data = await resp.json();
-                } catch {
-                    data = null;
-                }
-
-                // HTTP 503 with ok:true is an expected PASS when OFFLINE_EDGE kill-switch blocks egress.
+                try { data = await resp.json(); } catch { data = null; }
                 const isExpectedBlock = resp.status === 503 && data && data.ok === true;
                 if (!resp.ok && !isExpectedBlock) {
-                    const detail = data?.detail || `HTTP ${resp.status}`;
                     document.getElementById('onlineChecks').innerHTML = `
                         <div class="check-item fail">
                             <span class="check-icon fail"><span>✗</span></span>
                             <div class="check-details">
                                 <div class="check-detail-label">HTTP ${esc(resp.status)}</div>
-                                <div class="check-detail-value">${esc(detail)}</div>
+                                <div class="check-detail-value">${esc(data?.detail || 'Error')}</div>
                             </div>
                         </div>`;
-                    document.getElementById('overallSummary').textContent = 'Ping TomTom HTTP error';
-                    if (debugDiv) debugDiv.style.display = 'none';
+                    setDock(`Ping TomTom HTTP ${resp.status}`, 'badge-fail', 'FAIL');
                     return;
                 }
 
                 const ok = Boolean(data.pass ?? data.ok);
-                const mode = data.mode ?? 'UNKNOWN';
                 const status = data.http_status ?? data.status ?? resp.status;
-                const resultsCount = data.results_count ?? 0;
-
                 document.getElementById('onlineChecks').innerHTML = `
                     <div class="check-item ${ok ? 'pass' : 'fail'}">
                         <span class="check-icon ${ok ? 'pass' : 'fail'}"><span>${ok ? '✓' : '✗'}</span></span>
                         <div class="check-details">
-                            <div class="check-detail-label">Ping TomTom API</div>
-                            <div class="check-detail-value">Mode: ${esc(mode)} | HTTP ${esc(status)}${isExpectedBlock ? ' — Blocked by kill-switch' : ''} | Results: ${esc(resultsCount)}</div>
+                            <div class="check-detail-label">Ping TomTom API (${esc(data.mode)})</div>
+                            <div class="check-detail-value">HTTP ${esc(status)}${isExpectedBlock ? ' — Blocked by kill-switch' : ''} | Results: ${esc(data.results_count ?? 0)}</div>
                         </div>
-                    </div>
-                `;
-
-                const summaryEl = document.getElementById('overallSummary');
-                summaryEl.innerHTML = `<span class="status-badge ${ok ? 'badge-pass' : 'badge-fail'}">${ok ? 'PASS' : 'FAIL'}</span> ${esc(data.detail || 'Check complete')}`;
-
-                if (debugDiv) {
-                    debugDiv.textContent = JSON.stringify(data, null, 2);
-                    debugDiv.style.display = 'block';
-                }
+                    </div>`;
+                debugDiv.textContent = JSON.stringify(data, null, 2);
+                const kb = document.getElementById('badgeKillSwitch');
+                kb.textContent = ok ? String(status) : 'ERR';
+                kb.className = 'side-badge ' + (ok ? (status === 503 ? 'warn' : 'ok') : 'fail');
+                pushLog(`Ping TomTom (${data.mode}) -> HTTP ${status}`, ok ? 'PASS' : 'FAIL', ok ? 'ok' : 'fail');
+                setDock(data.detail || `HTTP ${status}`, ok ? 'badge-pass' : 'badge-fail', ok ? 'PASS' : 'FAIL');
             } catch (err) {
                 console.error('Ping TomTom failed:', err);
-                document.getElementById('onlineChecks').innerHTML = '<div class="check-item fail"><span class="check-icon fail"><span>✗</span></span><div class="check-details"><div class="check-detail-label">Error</div><div class="check-detail-value">Request failed</div></div></div>';
-                document.getElementById('overallSummary').textContent = 'Ping TomTom failed';
-                if (debugDiv) debugDiv.style.display = 'none';
+                setDock('Ping TomTom failed', 'badge-fail', 'FAIL');
             }
         }
 
@@ -440,183 +522,250 @@
             try {
                 const resp = await fetch('/api/admin/run-kill-switch-matrix', { method: 'POST' });
                 const data = await resp.json();
-                
-                const checksDiv = document.getElementById('onlineChecks');
-                checksDiv.innerHTML = '';
+                const track = document.getElementById('matrixTrack');
+                track.innerHTML = '';
 
-                data.kill_switch_log.forEach(([step, result, status]) => {
-                    const item = document.createElement('div');
-                    item.className = `check-item ${status.includes('PASS') ? 'pass' : 'fail'}`;
-                    item.innerHTML = `
-                        <span class="check-icon ${status.includes('PASS') ? 'pass' : 'fail'}">
-                            <span>${status.includes('PASS') ? '✓' : '✗'}</span>
-                        </span>
-                        <div class="check-details">
-                            <div class="check-detail-label">${step}</div>
-                            <div class="check-detail-value">${status}</div>
-                        </div>
-                    `;
-                    checksDiv.appendChild(item);
+                data.kill_switch_log.forEach(([step, res, status]) => {
+                    const ok = String(status).startsWith('PASS');
+                    const card = document.createElement('div');
+                    card.className = `matrix-step ${ok ? 'pass' : 'fail'}`;
+                    card.innerHTML = `
+                        <span class="matrix-step-name">${esc(step)} · ${esc(res.status)}</span>
+                        <span class="matrix-step-detail">${esc(status)} (${esc(res.latency_ms)} ms)</span>`;
+                    track.appendChild(card);
                 });
 
-                // Add summary card
-                const allPassed = data.kill_switch_log.every(([, , status]) => String(status).startsWith('PASS'));
-                const fileItem = document.createElement('div');
-                fileItem.className = `check-item ${allPassed ? 'pass' : 'fail'}`;
-                fileItem.innerHTML = `
-                    <span class="check-icon ${allPassed ? 'pass' : 'fail'}"><span>${allPassed ? '✓' : '✗'}</span></span>
-                    <div class="check-details">
-                        <div class="check-detail-label">Matrix Result (restored ${esc(data.final_mode)})</div>
-                        <div class="check-detail-value">${esc(data.summary)}</div>
-                    </div>
-                `;
-                checksDiv.appendChild(fileItem);
-
-                document.getElementById('overallSummary').textContent = data.summary;
+                const allOk = data.kill_switch_log.every(([, , s]) => String(s).startsWith('PASS'));
+                document.getElementById('pingDebug').textContent = JSON.stringify(data, null, 2);
+                document.getElementById('onlineChecks').innerHTML = `
+                    <div class="check-item ${allOk ? 'pass' : 'fail'}">
+                        <span class="check-icon ${allOk ? 'pass' : 'fail'}"><span>${allOk ? '✓' : '✗'}</span></span>
+                        <div class="check-details">
+                            <div class="check-detail-label">Matrix Summary (restored ${esc(data.final_mode)})</div>
+                            <div class="check-detail-value">${esc(data.summary)}</div>
+                        </div>
+                    </div>`;
+                pushLog(`Kill-switch matrix: ${data.summary}`, allOk ? 'PASS' : 'FAIL', allOk ? 'ok' : 'fail');
+                setDock(`Matrix: ${data.summary}`, allOk ? 'badge-pass' : 'badge-fail', allOk ? 'PASS' : 'FAIL');
             } catch (err) {
-                console.error('Kill-switch matrix failed:', err);
-                document.getElementById('onlineChecks').innerHTML = '<div class="check-item fail"><span class="check-icon fail"><span>✗</span></span><div class="check-details"><div class="check-detail-label">Error</div><div class="check-detail-value">Request failed</div></div>';
-                document.getElementById('overallSummary').textContent = 'Kill-switch matrix failed';
+                console.error('Matrix failed:', err);
+                setDock('Kill-switch matrix failed', 'badge-fail', 'FAIL');
             }
         }
 
-        // --- ICM Validator Functions ---
+        function setICMFilter(filter) {
+            icmFilter = filter;
+            document.querySelectorAll('.filter-chip').forEach((b) => {
+                b.classList.toggle('active', b.dataset.filter === filter);
+            });
+            renderICMGrid();
+        }
+
+        function renderICMGrid() {
+            const checksDiv = document.getElementById('icmChecks');
+            checksDiv.innerHTML = '';
+            const items = lastICMResults.filter((r) => {
+                if (icmFilter === 'pass') return r.pass;
+                if (icmFilter === 'fail') return !r.pass;
+                return true;
+            });
+            if (items.length === 0) {
+                checksDiv.innerHTML = '<div style="color:var(--text-muted);font-size:0.82rem;">No checks match this filter.</div>';
+                return;
+            }
+            items.forEach((r) => {
+                const item = document.createElement('div');
+                item.className = `check-item ${r.pass ? 'pass' : 'fail'}`;
+                item.innerHTML = `
+                    <span class="check-icon ${r.pass ? 'pass' : 'fail'}"><span>${r.pass ? '✓' : '✗'}</span></span>
+                    <div class="check-details">
+                        <div class="check-detail-label">${esc(r.check)}</div>
+                        <div class="check-detail-value">${esc(r.detail)}</div>
+                    </div>`;
+                checksDiv.appendChild(item);
+            });
+        }
 
         async function runICMValidator() {
             try {
                 const resp = await fetch('/api/admin/validate-icm', { method: 'POST' });
                 const data = await resp.json();
-                
-                const checksDiv = document.getElementById('icmChecks');
-                checksDiv.innerHTML = '';
+                lastICMResults = data.results || [];
+                renderICMGrid();
 
-                data.results.forEach(r => {
-                    const item = document.createElement('div');
-                    item.className = `check-item ${r.pass ? 'pass' : 'fail'}`;
-                    item.innerHTML = `
-                        <span class="check-icon ${r.pass ? 'pass' : 'fail'}">
-                            <span>${r.pass ? '✓' : '✗'}</span>
-                        </span>
-                        <div class="check-details">
-                            <div class="check-detail-label">${r.check}</div>
-                            <div class="check-detail-value">${r.detail}</div>
-                        </div>
-                    `;
-                    checksDiv.appendChild(item);
-                });
-
-                document.getElementById('overallSummary').textContent = data.summary;
+                const passed = lastICMResults.filter((r) => r.pass).length;
+                const total = lastICMResults.length;
+                const badge = document.getElementById('badgeICM');
+                badge.textContent = `${passed}/${total}`;
+                badge.className = 'side-badge ' + (passed === total ? 'ok' : 'warn');
+                const kpiI = document.getElementById('kpiICM');
+                kpiI.textContent = `${passed} / ${total}`;
+                kpiI.className = 'kpi-value ' + (passed === total ? 'ok' : 'warn');
+                pushLog(`ICM validator: ${data.summary}`, `${passed}/${total}`, passed === total ? 'ok' : 'warn');
+                setDock(data.summary, passed === total ? 'badge-pass' : 'badge-warn', `${passed}/${total}`);
             } catch (err) {
                 console.error('ICM validator failed:', err);
-                document.getElementById('icmChecks').innerHTML = '<div class="check-item fail"><span class="check-icon fail"><span>✗</span></span><div class="check-details"><div class="check-detail-label">Error</div><div class="check-detail-value">Request failed</div></div>';
-                document.getElementById('overallSummary').textContent = 'ICM validator failed';
+                setDock('ICM validator failed', 'badge-fail', 'FAIL');
             }
         }
 
-        // --- SLM Test Functions ---
+        async function loadIntentConfig() {
+            try {
+                const resp = await fetch('/api/intents/config');
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                const cfg = data.config;
+                const ollamaOn = Boolean(cfg.ollama?.enabled);
+
+                const flag = document.getElementById('intentOllamaFlag');
+                flag.textContent = `ollama: ${ollamaOn ? 'enabled' : 'disabled'}`;
+                flag.className = 'status-badge ' + (ollamaOn ? 'badge-pass' : 'badge-offline');
+
+                const sideBadge = document.getElementById('badgeSLM');
+                sideBadge.textContent = ollamaOn ? 'LIVE' : 'OFF';
+                sideBadge.className = 'side-badge ' + (ollamaOn ? 'ok' : '');
+
+                const avoid = (cfg.constraints?.avoid_toll_keywords || []).map((k) => `<span class="chip chip-cyan">${esc(k)}</span>`).join('');
+                document.getElementById('intentMetaRow').innerHTML = `
+                    <span class="chip chip-emerald">src: ${esc(data.source)}</span>
+                    <span class="chip chip-cyan">v${esc(cfg.version)}</span>
+                    <span class="chip chip-cyan">timeout: ${esc(cfg.ollama?.timeout_seconds ?? 5)}s</span>
+                    ${avoid ? `<span style="font-size:0.7rem;color:var(--text-muted);margin-left:4px;">no-toll:</span>${avoid}` : ''}`;
+
+                const list = document.getElementById('intentRulesList');
+                list.innerHTML = '';
+                (cfg.intents || []).forEach((rule) => {
+                    const kwChips = (rule.keywords || []).map((k) => `<span class="chip chip-cyan">${esc(k)}</span>`).join('');
+                    const el = document.createElement('div');
+                    el.className = 'rule-card';
+                    el.innerHTML = `
+                        <div class="rule-top">
+                            <span class="rule-id">${esc(rule.id)}</span>
+                            <span class="chip chip-emerald">${esc(rule.action)}</span>
+                        </div>
+                        <div class="rule-desc">${esc(rule.description || '')}</div>
+                        <div class="pill-row">${kwChips}</div>`;
+                    list.appendChild(el);
+                });
+            } catch (err) {
+                console.error('Failed to load intents.json:', err);
+                document.getElementById('intentRulesList').innerHTML =
+                    '<div class="check-item fail"><div class="check-details"><div class="check-detail-value">Failed to load /api/intents/config</div></div></div>';
+            }
+        }
 
         async function testSLM() {
+            const promptEl = document.getElementById('slmPrompt');
+            const prompt = promptEl ? promptEl.value.trim() : '';
+            if (!prompt) return;
+
+            document.getElementById('slmMetaPills').innerHTML = '<span class="status-badge badge-warn">Running...</span>';
             try {
                 const resp = await fetch('/api/admin/test-slm', {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({
-                        prompt: 'Battery is at 24% and I\'m entering a tunnel—find the nearest toll-free fast charger.'
-                    })
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt }),
                 });
                 const data = await resp.json();
+                document.getElementById('slmJson').textContent = JSON.stringify(data.parsed_output, null, 2);
 
-                // Populate output
-                const slmOutput = document.getElementById('slmOutput');
-                const slmJson = document.getElementById('slmJson');
-                
-                slmJson.textContent = JSON.stringify(data.parsed_output, null, 2);
-                slmOutput.style.display = 'block';
+                const modeCls = data.execution_mode === 'ollama_local' ? 'badge-pass' : 'badge-warn';
+                const ttftCls = data.latency_status === 'PASS' ? 'badge-pass' : 'badge-warn';
+                const isoCls = data.context_isolation?.pass ? 'badge-pass' : 'badge-fail';
+                document.getElementById('slmMetaPills').innerHTML = `
+                    <span class="status-badge ${modeCls}">${esc(data.execution_mode)}</span>
+                    <span class="status-badge ${ttftCls}">TTFT ${esc(data.ttft_ms)} ms</span>
+                    <span class="chip chip-cyan">Total ${esc(data.total_ms ?? data.ttft_ms)} ms</span>
+                    <span class="status-badge ${isoCls}">Isolation ${data.context_isolation?.pass ? 'PASS' : 'FAIL'}</span>
+                    <span class="chip ${data.ollama_reachable ? 'chip-emerald' : 'chip-cyan'}">Ollama ${data.ollama_reachable ? 'up' : 'off'}</span>`;
 
-                // Update status badges
-                const ttftClass = data.latency_status === 'PASS' ? 'badge-pass' : 'badge-warn';
-                const isoClass = data.context_isolation.pass ? 'badge-pass' : 'badge-fail';
-                document.getElementById('overallSummary').innerHTML = `
-                    Mode: ${esc(data.execution_mode)}
-                    | TTFT: <span class="status-badge ${ttftClass}">${esc(data.ttft_ms)} ms</span>
-                    | Context Isolation: <span class="status-badge ${isoClass}">${data.context_isolation.pass ? 'PASS' : 'FAIL'}</span>
-                    | Ollama: ${data.ollama_reachable ? 'reachable' : 'offline'}
-                `;
-
-                // Show Ollama reachability
-                const ollamaStatus = data.ollama_reachable ? 'Ollama reachable' : 'Ollama NOT reachable';
-                console.log(ollamaStatus);
+                const sideBadge = document.getElementById('badgeSLM');
+                sideBadge.textContent = data.execution_mode === 'ollama_local' ? 'LLM' : 'FBK';
+                sideBadge.className = 'side-badge ' + (data.execution_mode === 'ollama_local' ? 'ok' : 'warn');
+                const note = data.fallback_reason ? ` (${data.fallback_reason})` : '';
+                pushLog(`SLM: ${data.execution_mode} · ${data.ttft_ms} ms`, data.execution_mode === 'ollama_local' ? 'LIVE' : 'FBK', data.execution_mode === 'ollama_local' ? 'ok' : 'warn');
+                setDock(`SLM ${data.execution_mode}${note} · TTFT ${data.ttft_ms} ms`, modeCls, data.execution_mode === 'ollama_local' ? 'LLM' : 'FALLBACK');
             } catch (err) {
                 console.error('SLM test failed:', err);
-                document.getElementById('overallSummary').textContent = 'SLM test failed';
-                document.getElementById('slmOutput').style.display = 'none';
+                document.getElementById('slmMetaPills').innerHTML = '<span class="status-badge badge-fail">Request failed</span>';
+                setDock('SLM test failed', 'badge-fail', 'FAIL');
             }
         }
-
-        // --- Outbox Functions ---
 
         async function runOutboxCheck() {
             try {
                 const resp = await fetch('/api/admin/outbox-check', { method: 'POST' });
                 const data = await resp.json();
-                
                 const checksDiv = document.getElementById('outboxChecks');
                 checksDiv.innerHTML = '';
+                let grandBytes = 0;
 
-                data.results.forEach(r => {
+                data.results.forEach((r) => {
+                    const bytes = (r.files || []).reduce((sum, f) => sum + (f.byte_size || 0), 0);
+                    grandBytes += bytes;
+                    const pct = Math.min(100, Math.round((bytes / 500) * 100));
+                    const filesHtml = (r.files || []).map((f) =>
+                        `<div style="font-size:0.72rem;margin-top:4px;color:var(--text-muted);">${esc(f.filename)}: ${esc(f.byte_size)} B</div>`
+                    ).join('');
                     const item = document.createElement('div');
                     item.className = `check-item ${r.pass ? 'pass' : 'fail'}`;
-                    let filesHtml = '';
-                    if (r.files && r.files.length > 0) {
-                        filesHtml = r.files.map(f => `
-                            <div style="font-size: 0.7rem; margin-top: 4px;">
-                                <span>${f.filename}: <span style="color: var(--muted);">${f.byte_size} bytes</span></span>
-                            </div>`
-                        ).join('');
-                    }
                     item.innerHTML = `
-                        <span class="check-icon ${r.pass ? 'pass' : 'fail'}">
-                            <span>${r.pass ? '✓' : '✗'}</span>
-                        </span>
+                        <span class="check-icon ${r.pass ? 'pass' : 'fail'}"><span>${r.pass ? '✓' : '✗'}</span></span>
                         <div class="check-details">
-                            <div class="check-detail-label">${r.check}</div>
-                            <div class="check-detail-value">${r.detail}</div>
-                        </div>
-                    `;
-                    if (filesHtml) item.innerHTML += `<div style="margin-top: 8px;">${filesHtml}</div>`;
+                            <div class="check-detail-label">${esc(r.check)}</div>
+                            <div class="check-detail-value">${esc(r.detail)}${filesHtml}</div>
+                            <div class="budget-bar"><div class="budget-fill" style="width:${pct}%;"></div></div>
+                        </div>`;
                     checksDiv.appendChild(item);
                 });
 
-                document.getElementById('overallSummary').textContent = data.summary;
+                document.getElementById('badgeOutbox').textContent = `${grandBytes} B`;
+                pushLog(`Outbox check: ${grandBytes} B queued`, 'OK', 'ok');
+                setDock(data.summary, 'badge-pass', `${grandBytes} B`);
             } catch (err) {
                 console.error('Outbox check failed:', err);
-                document.getElementById('overallSummary').textContent = 'Outbox check failed';
+                setDock('Outbox check failed', 'badge-fail', 'FAIL');
             }
         }
 
-        function exportReport() {
+        async function loadReportPreview() {
             try {
-                fetch('/api/admin/export-report')
-                    .then(r => r.json())
-                    .then(data => {
-                        const blob = new Blob([data.report_md], {type: 'text/markdown'});
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = data.filename;
-                        a.click();
-                        URL.revokeObjectURL(url);
-                        alert('Report exported: ' + data.filename);
-                    });
+                const resp = await fetch('/api/admin/export-report');
+                const data = await resp.json();
+                document.getElementById('reportPreview').textContent = data.report_md;
+                document.getElementById('reportFilename').textContent = data.filename;
+                return data;
             } catch (err) {
-                console.error('Export report failed:', err);
-                alert('Failed to export report');
+                console.error('Report preview failed:', err);
+                setDock('Report preview failed', 'badge-fail', 'FAIL');
+                return null;
             }
         }
 
-        // Initial load
-        refreshKillSwitch();
-        runHealthCheck();
+        async function exportReport() {
+            const data = await loadReportPreview();
+            if (!data) return;
+            const blob = new Blob([data.report_md], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = data.filename;
+            a.click();
+            URL.revokeObjectURL(url);
+            pushLog(`Exported ${data.filename}`, 'MD', 'ok');
+            setDock(`Exported ${data.filename}`, 'badge-pass', 'SAVED');
+        }
+
+        async function runAllChecks() {
+            await refreshKillSwitch();
+            await runHealthCheck();
+            await runICMValidator();
+            await runOutboxCheck();
+            await loadIntentConfig();
+        }
+
+        // Initial hydration (zero scroll, instant live badges)
+        runAllChecks();
     </script>
 </body>
 </html>
